@@ -4,6 +4,8 @@
     "testRibbon": "Test version — no real orders are placed",
     "currency": "Toman",
     "home": "Home",
+    "categories": "Categories",
+    "menu": "Menu",
     "products": "Products",
     "cart": "Cart",
     "compare": "Compare",

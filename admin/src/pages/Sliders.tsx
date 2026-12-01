@@ -229,7 +229,12 @@ export default function SlidersPage() {
                       <Form.Item name={[field.name, 'style', 'showButton']} label="نمایش دکمه" valuePropName="checked">
                         <Switch size="small" />
                       </Form.Item>
-                      <Form.Item name={[field.name, 'style', 'showBackground']} label="نمایش پس‌زمینه" valuePropName="checked">
+                      <Form.Item
+                        name={[field.name, 'style', 'showBackground']}
+                        label="پس‌زمینهٔ رنگی (اسلاید بدون تصویر)"
+                        extra="تصویر اسلاید همیشه نمایش داده می‌شود"
+                        valuePropName="checked"
+                      >
                         <Switch size="small" />
                       </Form.Item>
                       <Form.Item name={[field.name, 'style', 'textAlign']} label="جهت متن‌ها">

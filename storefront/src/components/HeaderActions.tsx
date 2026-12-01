@@ -23,7 +23,7 @@ function Badge({ n, locale }: { n: number; locale: string }) {
 
 const iconBtn = 'site-header-icon relative grid place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand-700';
 
-export default function HeaderActions() {
+export default function HeaderActions({ searchEnabled = true }: { searchEnabled?: boolean }) {
   const t = useTranslations('common');
   const locale = useLocale();
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
@@ -46,9 +46,11 @@ export default function HeaderActions() {
         <HeartIcon className="h-5 w-5" />
         {mounted && <Badge n={favCount} locale={locale} />}
       </Link>
-      <button type="button" onClick={() => setSearchOpen(true)} className={`${iconBtn} md:hidden`} aria-label={t('search')} title={t('search')}>
-        <SearchIcon className="h-5 w-5" />
-      </button>
+      {searchEnabled && (
+        <button type="button" onClick={() => setSearchOpen(true)} className={`${iconBtn} md:hidden`} aria-label={t('search')} title={t('search')}>
+          <SearchIcon className="h-5 w-5" />
+        </button>
+      )}
       <Link
         href={mounted && user ? '/account' : '/account/login'}
         className={iconBtn}

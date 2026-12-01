@@ -68,9 +68,14 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
         const align = st?.textAlign ?? 'start';
         const justify = align === 'center' ? 'justify-center' : align === 'end' ? 'justify-end' : 'justify-start';
         const textAlign = align === 'center' ? 'text-center' : align === 'end' ? 'text-end' : 'text-start';
-        const hasImage = showBackground && !!s.imageUrl;
+        // The picture is the slide itself, not part of its styling: it stays visible whatever the appearance
+        // switches say (turning "show background" off used to hide the image and leave an empty slide).
+        const hasImage = !!s.imageUrl;
+        // "Show background" only decides whether a slide *without* a picture gets a flat colour.
         const flatColor = showBackground && !s.imageUrl ? (st?.backgroundColor ?? null) : null;
         const hasButton = showButton && !!s.buttonText && !!s.linkUrl;
+        // A slide with no picture, no colour, no text and no button would be invisible; the flat colour keeps it.
+        const showFlat = !hasImage && !flatColor && (showBackground || (!showText && !hasButton));
 
         return (
           <div
@@ -80,9 +85,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
           >
             <SmartLink href={s.linkUrl} className="block h-full w-full">
               <div
-                className={`flex h-full w-full items-center bg-cover bg-center ${
-                  showBackground && !hasImage && !flatColor ? FLAT[i % FLAT.length] : ''
-                }`}
+                className={`flex h-full w-full items-center bg-cover bg-center ${showFlat ? FLAT[i % FLAT.length] : ''}`}
                 style={{
                   ...(hasImage ? { backgroundImage: `url(${JSON.stringify(s.imageUrl)})` } : {}),
                   ...(flatColor ? { backgroundColor: flatColor } : {}),

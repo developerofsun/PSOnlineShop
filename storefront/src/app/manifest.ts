@@ -1,10 +1,20 @@
 import type { MetadataRoute } from 'next';
+import { apiGet } from '@/lib/api';
 
-export default function manifest(): MetadataRoute.Manifest {
+/**
+ * Installed-app name: the site title from the admin (Settings → Site information), falling back to the shop
+ * name, then to the built-in text. The manifest describes the default (Persian) entry point.
+ */
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const settings = await apiGet<Record<string, string | null>>('/api/settings/public', 30);
+  const siteName = settings?.['site.name.fa']?.trim() || 'فروشگاه من';
+  const title = settings?.['site.title.fa']?.trim() || siteName;
+  const description = settings?.['site.description.fa']?.trim() || 'فروشگاه آنلاین';
+
   return {
-    name: 'فروشگاه من',
-    short_name: 'فروشگاه',
-    description: 'فروشگاه آنلاین',
+    name: title,
+    short_name: siteName,
+    description,
     lang: 'fa',
     dir: 'rtl',
     start_url: '/fa',

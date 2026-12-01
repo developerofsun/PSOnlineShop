@@ -50,6 +50,8 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
                  {
                      ("site.header_height", 48, 120, "ارتفاع نوار هدر"),
                      ("site.header_logo_height", 24, 96, "ارتفاع لوگو"),
+                     ("site.header_logo_width", 60, 400, "حداکثر عرض لوگو"),
+                     ("site.header_name_size", 16, 40, "اندازه نام فروشگاه در هدر"),
                      ("site.header_search_width", 0, 900, "عرض کادر جستجو"),
                      ("site.header_icon_size", 16, 36, "اندازه آیکون‌ها"),
                      ("site.header_cart_height", 32, 64, "ارتفاع دکمه سبد خرید"),

@@ -18,6 +18,7 @@ import MiniCart from '@/components/MiniCart';
 import PwaRegister from '@/components/PwaRegister';
 import SearchDialog from '@/components/SearchDialog';
 import TestModeNotice from '@/components/TestModeNotice';
+import MobileNav from '@/components/MobileNav';
 import { isRtl, routing } from '@/i18n/routing';
 import { apiGet } from '@/lib/api';
 import { parseMapSettings } from '@/lib/mapSettings';
@@ -31,10 +32,15 @@ export const viewport: Viewport = { themeColor: '#28a745', width: 'device-width'
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'common' });
+  const settings = await apiGet<Record<string, string | null>>('/api/settings/public', 30);
+  const siteName = settings?.[`site.name.${locale}`] || t('siteName');
+  // Settings → Site information → site title: what the browser tab, the app name and search results show.
+  // Empty falls back to the shop name.
+  const siteTitle = settings?.[`site.title.${locale}`]?.trim() || siteName;
   return {
-    title: { default: t('siteName'), template: `%s | ${t('siteName')}` },
-    applicationName: t('siteName'),
-    appleWebApp: { capable: true, title: t('siteName'), statusBarStyle: 'default' },
+    title: { default: siteTitle, template: `%s | ${siteTitle}` },
+    applicationName: siteTitle,
+    appleWebApp: { capable: true, title: siteTitle, statusBarStyle: 'default' },
     // /favicon.ico serves the icon uploaded in the admin settings, or the bundled one (see app/favicon.ico/route.ts).
     icons: { icon: '/favicon.ico', apple: '/favicon.ico' },
   };
@@ -65,7 +71,6 @@ export default async function LocaleLayout({
   const shop3d = settings?.['site.shop3d_enabled'] !== 'false';
   const assistant = settings?.['site.assistant_enabled'] !== 'false';
   const logoUrl = settings?.['site.logo_url'] || null; // chosen by the admin (Settings → Site information)
-
   // Test/demo mode (Admin → Settings): ribbon on every page, one-time signup modal, checkout warning.
   const testMode = settings?.['site.test_mode_enabled'] === 'true';
   const testRibbon = settings?.[`site.test_mode_ribbon.${locale}`] || t('testRibbon');
@@ -76,9 +81,9 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={isRtl(locale) ? 'rtl' : 'ltr'}>
       {/* Column layout: <main> grows, so the footer sits at the bottom even on short pages.
-          pb-16 keeps content clear of the mobile cart bar. */}
+          pb-20 keeps content clear of the phone bottom menu and the mobile cart bar. */}
       {/* suppressHydrationWarning: browser extensions (ColorZilla, Grammarly...) inject attributes into <body> */}
-      <body suppressHydrationWarning className="flex min-h-screen flex-col pb-16 md:pb-0">
+      <body suppressHydrationWarning className="flex min-h-screen flex-col pb-20 md:pb-0">
         <NextIntlClientProvider messages={messages}>
           <PaymentSettingsProvider enabled={paymentEnabled}>
             <MapSettingsProvider value={mapSettings}>
@@ -94,6 +99,7 @@ export default async function LocaleLayout({
               <MiniCart />
               <SearchDialog />
               <CartBar />
+              <MobileNav />
               <LocationPrompt />
               {assistant && <AssistantWidget />}
               <PwaRegister />

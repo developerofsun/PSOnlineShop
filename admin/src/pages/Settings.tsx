@@ -10,6 +10,8 @@ import { toAscii } from '../lib/format';
 type Values = {
   'site.name.fa': string;
   'site.name.en': string;
+  'site.title.fa': string;
+  'site.title.en': string;
   'site.description.fa': string;
   'site.description.en': string;
   'shop.shipping_cost': number;
@@ -31,6 +33,14 @@ type Values = {
   'site.header_search_width': number;
   'site.header_icon_size': number;
   'site.header_cart_height': number;
+  'site.header_logo_width': number;
+  'site.header_name_size': number;
+  'site.header_show_name': boolean;
+  'site.header_tagline.fa': string;
+  'site.header_tagline.en': string;
+  'site.header_search_enabled': boolean;
+  'site.header_categories_enabled': boolean;
+  'site.header_sticky': boolean;
   'site.header_bg_color': string;
   'site.header_text_color': string;
   'site.header_accent_color': string;
@@ -91,6 +101,17 @@ export default function SettingsPage() {
   });
   const [hasPassword, setHasPassword] = useState(false);
   const gateway = Form.useWatch('payment.gateway', form) as string | undefined;
+  // Live header preview (Settings → Header): shows the colours, logo, name, tagline and sizes while they are typed.
+  const pvLogo = Form.useWatch('site.logo_url', form) as string | undefined;
+  const pvName = Form.useWatch('site.name.fa', form) as string | undefined;
+  const pvTagline = Form.useWatch('site.header_tagline.fa', form) as string | undefined;
+  const pvBg = Form.useWatch('site.header_bg_color', form) as string | undefined;
+  const pvText = Form.useWatch('site.header_text_color', form) as string | undefined;
+  const pvAccent = Form.useWatch('site.header_accent_color', form) as string | undefined;
+  const pvLogoH = Form.useWatch('site.header_logo_height', form) as number | undefined;
+  const pvLogoW = Form.useWatch('site.header_logo_width', form) as number | undefined;
+  const pvNameSize = Form.useWatch('site.header_name_size', form) as number | undefined;
+  const pvShowName = Form.useWatch('site.header_show_name', form) as boolean | undefined;
   // Computed by the API: false while the chosen gateway still misses credentials (checkout is paused then).
   const gatewayReady = pay?.['payment.ready'] !== 'false';
 
@@ -99,6 +120,8 @@ export default function SettingsPage() {
     form.setFieldsValue({
       'site.name.fa': data['site.name.fa'] ?? '',
       'site.name.en': data['site.name.en'] ?? '',
+      'site.title.fa': data['site.title.fa'] ?? '',
+      'site.title.en': data['site.title.en'] ?? '',
       'site.description.fa': data['site.description.fa'] ?? '',
       'site.description.en': data['site.description.en'] ?? '',
       'shop.shipping_cost': Number(data['shop.shipping_cost'] ?? 0),
@@ -118,6 +141,14 @@ export default function SettingsPage() {
       'site.header_preset': (data['site.header_preset'] as HeaderPreset) || 'brand',
       'site.header_height': Number(data['site.header_height'] ?? 60),
       'site.header_logo_height': Number(data['site.header_logo_height'] ?? 40),
+      'site.header_logo_width': Number(data['site.header_logo_width'] ?? 200),
+      'site.header_name_size': Number(data['site.header_name_size'] ?? 27),
+      'site.header_show_name': data['site.header_show_name'] !== 'false',
+      'site.header_tagline.fa': data['site.header_tagline.fa'] ?? '',
+      'site.header_tagline.en': data['site.header_tagline.en'] ?? '',
+      'site.header_search_enabled': data['site.header_search_enabled'] !== 'false',
+      'site.header_categories_enabled': data['site.header_categories_enabled'] !== 'false',
+      'site.header_sticky': data['site.header_sticky'] !== 'false',
       'site.header_search_width': Number(data['site.header_search_width'] ?? 0),
       'site.header_icon_size': Number(data['site.header_icon_size'] ?? 20),
       'site.header_cart_height': Number(data['site.header_cart_height'] ?? 40),
@@ -215,6 +246,20 @@ export default function SettingsPage() {
           <Form.Item name="site.name.en" label="Shop name (English)">
             <Input dir="ltr" />
           </Form.Item>
+          <Form.Item
+            name="site.title.fa"
+            label="عنوان سایت (فارسی)"
+            extra="عنوانی که در تب مرورگر، نام اپ نصب‌شده و عنوان نتایج جستجو دیده می‌شود. خالی = همان نام فروشگاه."
+          >
+            <Input placeholder="مثلاً «سوپرمارکت من — خرید آنلاین»" />
+          </Form.Item>
+          <Form.Item
+            name="site.title.en"
+            label="Site title (English)"
+            extra="Shown in the browser tab and as the installed app's name. Empty = the shop name."
+          >
+            <Input dir="ltr" placeholder="e.g. My Market — online grocery" />
+          </Form.Item>
           <Form.Item name="site.description.fa" label="توضیح کوتاه (فارسی)">
             <Input.TextArea rows={2} />
           </Form.Item>
@@ -224,6 +269,26 @@ export default function SettingsPage() {
         </Card>
 
         <Card title="هدر سایت (اندازه و ظاهر)" style={{ marginBottom: 16 }}>
+          <div
+            className="hdr-preview"
+            style={{ background: pvBg || HEADER_PRESETS.brand.bg, color: pvText || HEADER_PRESETS.brand.text }}
+          >
+            <div className="hdr-preview-strip">پیش‌نمایش هدر — ارسال به سراسر کشور</div>
+            <div className="hdr-preview-bar">
+              <div className="hdr-preview-brand">
+                {pvLogo ? <img src={pvLogo} alt="" style={{ height: pvLogoH ?? 40, maxWidth: pvLogoW ?? 200 }} /> : null}
+                {((pvShowName ?? true) || !pvLogo) && (
+                  <span className="hdr-preview-name" style={{ fontSize: pvNameSize ?? 27 }}>
+                    <b>{pvName || 'نام فروشگاه'}</b>
+                    {pvTagline ? <span>{pvTagline}</span> : null}
+                  </span>
+                )}
+              </div>
+              <span className="hdr-preview-cart" style={{ background: pvAccent || HEADER_PRESETS.brand.accent }}>
+                سبد خرید
+              </span>
+            </div>
+          </div>
           <Form.Item
             name="site.header_preset"
             label="قالب رنگی"
@@ -259,6 +324,12 @@ export default function SettingsPage() {
             <Form.Item name="site.header_logo_height" label="ارتفاع لوگو" extra="۲۴ تا ۹۶ پیکسل">
               <InputNumber min={24} max={96} precision={0} addonAfter="px" style={{ width: '100%' }} />
             </Form.Item>
+            <Form.Item name="site.header_logo_width" label="حداکثر عرض لوگو" extra="۶۰ تا ۴۰۰ پیکسل؛ لوگوی عریض‌تر از این کوچک می‌شود">
+              <InputNumber min={60} max={400} step={10} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.header_name_size" label="اندازه نام فروشگاه" extra="۱۶ تا ۴۰ پیکسل">
+              <InputNumber min={16} max={40} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
             <Form.Item
               name="site.header_search_width"
               label="عرض کادر جستجو"
@@ -273,6 +344,49 @@ export default function SettingsPage() {
               <InputNumber min={32} max={64} precision={0} addonAfter="px" style={{ width: '100%' }} />
             </Form.Item>
           </div>
+
+          <Form.Item
+            name="site.header_show_name"
+            label="نمایش نام فروشگاه کنار لوگو"
+            valuePropName="checked"
+            extra="وقتی لوگو آپلود شده باشد، با خاموش کردن این گزینه فقط لوگو در هدر می‌ماند. اگر لوگویی نباشد نام همیشه نمایش داده می‌شود."
+          >
+            <Switch checkedChildren="نمایش" unCheckedChildren="فقط لوگو" />
+          </Form.Item>
+          <Form.Item
+            name="site.header_tagline.fa"
+            label="زیرنویس نام فروشگاه (فارسی)"
+            extra="متن کوتاهی زیر نام فروشگاه در هدر، مثلاً «ارسال رایگان بالای ۵۰۰ هزار تومان». خالی = بدون زیرنویس."
+          >
+            <Input placeholder="ارسال رایگان بالای ۵۰۰ هزار تومان" />
+          </Form.Item>
+          <Form.Item name="site.header_tagline.en" label="Tagline (English)" extra="Empty = no tagline.">
+            <Input dir="ltr" placeholder="Free delivery over 500,000" />
+          </Form.Item>
+          <Form.Item
+            name="site.header_search_enabled"
+            label="کادر جستجو در هدر"
+            valuePropName="checked"
+            extra="با خاموش شدن آن، کادر جستجو و آیکون جستجوی هدر و تب جستجو در منوی پایین موبایل حذف می‌شوند. صفحه‌ی محصولات و جستجوی آن از مسیر /products همچنان در دسترس است."
+          >
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item
+            name="site.header_categories_enabled"
+            label="نوار دسته‌بندی‌ها زیر هدر"
+            valuePropName="checked"
+            extra="نوار «همه دسته‌بندی‌ها» و لینک فروشگاه سه‌بعدی. با خاموش کردن آن هدر کوتاه‌تر می‌شود؛ دسته‌بندی‌ها از منوی پایین موبایل و صفحه‌ی محصولات در دسترس‌اند."
+          >
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item
+            name="site.header_sticky"
+            label="چسبیدن هدر به بالای صفحه هنگام اسکرول"
+            valuePropName="checked"
+            extra="اگر خاموش باشد، هدر با صفحه به بالا می‌رود و فضای بیشتری برای محتوا می‌ماند."
+          >
+            <Switch checkedChildren="چسبان" unCheckedChildren="عادی" />
+          </Form.Item>
         </Card>
 
         <Card title="نوار بالای هدر" style={{ marginBottom: 16 }}>

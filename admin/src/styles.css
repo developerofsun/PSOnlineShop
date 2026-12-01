@@ -57,6 +57,62 @@ body {
   background: #f0f0f0;
 }
 
+/* ---------- live header preview (Settings → Header) ---------- */
+.hdr-preview {
+  border: 1px solid #e4e1da;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  transition: background-color 0.15s, color 0.15s;
+}
+.hdr-preview-strip {
+  padding: 4px 12px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.06);
+}
+.hdr-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  min-height: 48px;
+}
+.hdr-preview-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hdr-preview-brand img {
+  width: auto;
+  object-fit: contain;
+}
+.hdr-preview-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  font-weight: 800;
+  min-width: 0;
+}
+.hdr-preview-name b {
+  font-weight: 800;
+}
+.hdr-preview-name span {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+.hdr-preview-cart {
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ---------- footer designer ---------- */
 .fd-grid {
   display: grid;

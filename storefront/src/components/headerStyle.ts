@@ -8,6 +8,8 @@ import type { CSSProperties } from 'react';
 export type HeaderStyle = {
   barHeight: number; // px, main bar (logo, search, account, cart)
   logoHeight: number; // px
+  logoWidth: number; // px, the widest the uploaded logo may get
+  nameSize: number; // px, the shop name next to the logo
   searchWidth: number; // px, the desktop search box
   iconSize: number; // px, account / favorites / compare icons
   cartHeight: number; // px, the green cart button
@@ -28,6 +30,8 @@ export const HEADER_PRESETS: Record<string, Partial<HeaderStyle>> = {
 const DEFAULT_HEADER: HeaderStyle = {
   barHeight: 60,
   logoHeight: 40,
+  logoWidth: 200, // the original hard-coded max width
+  nameSize: 27, // 1.7rem, the original size
   searchWidth: 0, // 0 = flexible (fills the space between logo and actions)
   iconSize: 20,
   cartHeight: 40,
@@ -48,6 +52,8 @@ export function parseHeaderStyle(settings: Record<string, string | null> | null 
   return {
     barHeight: num(s['site.header_height'], DEFAULT_HEADER.barHeight, 48, 120),
     logoHeight: num(s['site.header_logo_height'], DEFAULT_HEADER.logoHeight, 24, 96),
+    logoWidth: num(s['site.header_logo_width'], DEFAULT_HEADER.logoWidth, 60, 400),
+    nameSize: num(s['site.header_name_size'], DEFAULT_HEADER.nameSize, 16, 40),
     searchWidth: num(s['site.header_search_width'], DEFAULT_HEADER.searchWidth, 0, 900),
     iconSize: num(s['site.header_icon_size'], DEFAULT_HEADER.iconSize, 16, 36),
     cartHeight: num(s['site.header_cart_height'], DEFAULT_HEADER.cartHeight, 32, 64),
@@ -62,6 +68,8 @@ export function headerVars(h: HeaderStyle): CSSProperties {
   return {
     ['--hdr-h' as string]: `${h.barHeight}px`,
     ['--hdr-logo' as string]: `${h.logoHeight}px`,
+    ['--hdr-logo-w' as string]: `${h.logoWidth}px`,
+    ['--hdr-name' as string]: `${h.nameSize}px`,
     // 'flex' keeps the original behaviour: the box fills the space between the logo and the actions.
     ['--hdr-search' as string]: h.searchWidth > 0 ? `${h.searchWidth}px` : 'flex',
     ['--hdr-icon' as string]: `${h.iconSize}px`,
