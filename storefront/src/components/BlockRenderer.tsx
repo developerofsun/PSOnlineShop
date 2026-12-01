@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { BlockDto, CategoryItem } from '@/lib/types';
 import CategoryCarousel from './CategoryCarousel';
+import DealsCountdown from './DealsCountdown';
 import HeroSlider from './HeroSlider';
 import ProductCard from './ProductCard';
 import SmartLink from './SmartLink';
@@ -95,6 +96,7 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
                     {t('viewAll')}
                   </Link>
                 </div>
+                <DealsCountdown dailyAt={b.data.dealDailyAt} />
                 <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
                   {b.data.items.map((p) => (
                     <ProductCard key={p.id} product={p} />

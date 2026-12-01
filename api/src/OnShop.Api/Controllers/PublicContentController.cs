@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -179,6 +180,13 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
         cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty(name, out var v)
         && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
 
+    /// <summary>The time of day the block's countdown runs to ("23:59"); null means no timer.</summary>
+    private static string? DealDailyAt(JsonElement cfg)
+    {
+        var raw = Str(cfg, "dealDailyAt");
+        return TimeOnly.TryParseExact(raw, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) ? raw : null;
+    }
+
     private static string? Str(JsonElement cfg, string name) =>
         cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
             ? v.GetString() : null;
@@ -243,7 +251,7 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
                     slug = await db.CategoryTranslations.AsNoTracking()
                         .Where(x => x.CategoryId == c && (x.Lang == lang || x.Lang == Languages.Default))
                         .OrderBy(x => x.Lang == lang ? 0 : 1).Select(x => x.Slug).FirstOrDefaultAsync();
-                return new ProductsData(Title(cfg, lang), slug, items);
+                return new ProductsData(Title(cfg, lang), slug, items, DealDailyAt(cfg));
             }
             default:
                 return null;

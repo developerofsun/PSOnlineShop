@@ -192,6 +192,18 @@
   .site-cart-bar {
     bottom: calc(3.75rem + env(safe-area-inset-bottom) + 0.5rem);
   }
+  /* The shop assistant starts above the bottom menu, never over it, and moves up while the mini-cart bar shows. */
+  .site-assistant {
+    bottom: calc(3.75rem + env(safe-area-inset-bottom) + 0.5rem);
+  }
+  .site-assistant[data-lifted='true'] {
+    bottom: calc(3.75rem + env(safe-area-inset-bottom) + 4.5rem);
+  }
+  @media (min-width: 768px) {
+    .site-assistant {
+      bottom: 1rem;
+    }
+  }
 }
 
 /* Footer "html" element (admin footer designer): keep pasted badges inside their column. */

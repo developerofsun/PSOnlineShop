@@ -70,7 +70,7 @@ public record SlideDto(string ImageUrl, string? LinkUrl, string? Title, string? 
 public record SliderData(List<SlideDto> Slides);
 public record BannerData(string ImageUrl, string? LinkUrl, string? Title);
 public record TextData(string? Text);
-public record ProductsData(string? Title, string? CategorySlug, List<ProductListItem> Items);
+public record ProductsData(string? Title, string? CategorySlug, List<ProductListItem> Items, string? DealDailyAt = null);
 public record CategoriesData(string? Title, List<CategoryItem> Items);
 public record BlockDto(int Id, string Type, string Device, object? Data);
 public record PublicPage(int Id, string Title, string Slug, string? SeoTitle, string? SeoDescription,

@@ -90,7 +90,16 @@ export type BlockDto = BlockBase &
     | { type: 'slider'; data: { slides: SlideDto[] } }
     | { type: 'banner'; data: { imageUrl: string; linkUrl: string | null; title: string | null } }
     | { type: 'text'; data: { text: string | null } }
-    | { type: 'products'; data: { title: string | null; categorySlug: string | null; items: ProductListItem[] } }
+    | {
+        type: 'products';
+        data: {
+          title: string | null;
+          categorySlug: string | null;
+          items: ProductListItem[];
+          /** "HH:mm" — the block's countdown ends at this time every day; null = no timer. */
+          dealDailyAt?: string | null;
+        };
+      }
     | { type: 'categories'; data: { title: string | null; items: CategoryItem[] } }
   );
 
@@ -161,4 +170,6 @@ export type AssistantReply = {
   reply: string;
   products: ProductListItem[];
   links: { label: string; url: string }[];
+  /** Follow-up questions the assistant offers after this answer. */
+  suggestions?: string[] | null;
 };

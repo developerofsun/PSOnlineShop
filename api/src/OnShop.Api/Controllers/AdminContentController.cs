@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -329,6 +330,9 @@ public class AdminPagesController(AppDbContext db) : ControllerBase
                 if (TryInt(cfg, "limit", out var limit) && (limit < 1 || limit > 24)) return "تعداد محصولات باید بین ۱ تا ۲۴ باشد.";
                 if (cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty("sort", out var so) && so.ValueKind == JsonValueKind.String
                     && !Sorts.Contains(so.GetString())) return "نوع مرتب‌سازی نامعتبر است.";
+                if (cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty("dealDailyAt", out var timerNode) && timerNode.ValueKind == JsonValueKind.String
+                    && !TimeOnly.TryParseExact(timerNode.GetString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                    return "ساعت تایمر شگفت‌انگیزها نامعتبر است (مثلاً 23:59).";
                 break;
         }
         return null;

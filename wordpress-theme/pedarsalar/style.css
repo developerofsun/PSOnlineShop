@@ -1,0 +1,20 @@
+/*
+Theme Name: Pedarsalar Landing
+Theme URI: https://ps-mart.ir
+Author: Pedarsalar
+Author URI: https://ps-mart.ir
+Description: A trilingual landing page theme (Persian / English / Kurdish Sorani) for Pedarsalar, the online supermarket at ps-mart.ir. Persian and Kurdish are right-to-left; English is left-to-right. All store links are configurable from Appearance → Customize.
+Version: 1.0.0
+Requires at least: 5.9
+Tested up to: 6.7
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: pedarsalar
+Tags: one-column, custom-logo, custom-menu, featured-images, translation-ready, rtl-language-support
+*/
+
+/*
+ * The visual styles live in assets/css/main.css and are enqueued from functions.php.
+ * This file only carries the theme header required by WordPress.
+ */

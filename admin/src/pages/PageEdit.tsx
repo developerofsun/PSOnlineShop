@@ -36,6 +36,12 @@ const SORTS = [
   { value: 'price_desc', label: 'گران‌ترین' },
 ];
 
+/** Time-of-day choices for the daily deals countdown, so nobody has to deal with calendar dates. */
+const TIMER_PRESETS = [
+  { label: '۲۳:۵۹', value: '23:59' },
+  { label: '۱۸:۰۰', value: '18:00' },
+];
+
 export default function PageEditPage() {
   const { id } = useParams();
   const isNew = !id;
@@ -168,6 +174,30 @@ export default function PageEditPage() {
                 <InputNumber min={1} max={24} style={{ width: '100%' }} value={(cfg.limit as number | undefined) ?? 8} onChange={(v) => patchConfig(i, { limit: v ?? 8 })} addonAfter="عدد" />
               </Col>
             </Row>
+            <div style={{ padding: '10px 12px', border: '1px dashed #d9d9d9', borderRadius: 8, background: '#fafafa' }}>
+              <Space wrap size={8}>
+                <span style={{ fontSize: 13 }}>تایمر روزانه تا ساعت:</span>
+                <Input
+                  type="time"
+                  style={{ width: 110 }}
+                  value={(cfg.dealDailyAt as string | undefined) ?? ''}
+                  onChange={(e) => patchConfig(i, { dealDailyAt: e.target.value || null })}
+                />
+                {TIMER_PRESETS.map((p) => (
+                  <Button key={p.value} size="small" onClick={() => patchConfig(i, { dealDailyAt: p.value })}>
+                    {p.label}
+                  </Button>
+                ))}
+                {!!cfg.dealDailyAt && (
+                  <Button size="small" danger onClick={() => patchConfig(i, { dealDailyAt: null })}>
+                    حذف تایمر
+                  </Button>
+                )}
+              </Space>
+              <div style={{ fontSize: 11, color: '#999', marginTop: 6 }}>
+                شمارش معکوس هر روز تا این ساعت بالای همین بخش نمایش داده می‌شود (بدون تاریخ میلادی؛ مثل «هر شب ۲۳:۵۹»).
+              </div>
+            </div>
           </Space>
         );
       default:
@@ -181,7 +211,7 @@ export default function PageEditPage() {
       banner: { device: 'all' },
       text: { device: 'all' },
       categories: { title: {}, device: 'all' },
-      products: { sort: 'newest', limit: 8, categoryId: null, title: {}, device: 'all' },
+      products: { sort: 'newest', limit: 8, categoryId: null, title: {}, device: 'all', dealDailyAt: null },
     };
     setBlocks((bs) => [...bs, { type: newType, isActive: true, config: defaults[newType] ?? {} }]);
   }

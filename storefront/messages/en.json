@@ -38,6 +38,14 @@
     "latest": "Latest products",
     "viewAll": "View all",
     "deals": "Best deals",
+    "timer": {
+      "title": "Time left",
+      "sub": "Until these deals end",
+      "days": "days",
+      "hours": "hrs",
+      "minutes": "min",
+      "seconds": "sec"
+    },
     "empty": "No products yet."
   },
   "products": {
@@ -173,24 +181,22 @@
   },
   "assistant": {
     "title": "Shop assistant",
-    "subtitle": "Search, suggestions and order tracking",
     "open": "Open the shop assistant",
     "close": "Close",
     "placeholder": "e.g. milk, deals, order status...",
     "send": "Send",
-    "thinking": "Checking...",
     "error": "Something went wrong. Please try again.",
     "hello": "Hi, I'm the shop assistant. I can find products, suggest things based on your past orders, show current deals and check an order's status.",
     "online": "Online now",
+    "think1": "Reading your cart and favorites…",
+    "think2": "Searching the shelves…",
+    "think3": "Writing the answer…",
     "typing": "Assistant is typing...",
     "nudgeTitle": "Need a hand?",
     "nudgeText": "I'm right here. Ask me for a product, the current deals or your order status.",
+    "nudgeTextProduct": "Ask me about this product — I can check stock, find a cheaper alternative or suggest something to go with it.",
     "nudgeYes": "Yes, help me",
     "nudgeNo": "Not now",
-    "chipDeals": "Deals",
-    "chipRecommend": "Suggest for me",
-    "chipOrder": "Order status",
-    "chipDelivery": "Delivery",
     "ask": {
       "deals": "Show me the deals",
       "recommend": "Suggest something for me",

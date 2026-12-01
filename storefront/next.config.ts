@@ -38,6 +38,8 @@ const csp = [
 // "192.168.*.*" covers every address of a typical home/office network. Extra entries: DEV_ORIGINS="10.1.1.172,my-pc.local".
 // This setting has no effect in production builds.
 const devOrigins = [
+  '127.0.0.1',
+  'localhost',
   '192.168.*.*',
   '10.*.*.*',
   '172.*.*.*',

@@ -134,3 +134,16 @@ export const SendIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4 12l16-8-6 16-3-7-7-1z" />
   </svg>
 );
+
+export const BoltIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M13 2L5 13h5l-1 9 8-11h-5l1-9z" />
+  </svg>
+);
+
+export const SparklesIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" />
+    <path d="M18 15l.7 2.1L21 18l-2.3.9L18 21l-.7-2.1L15 18l2.3-.9L18 15z" />
+  </svg>
+);
