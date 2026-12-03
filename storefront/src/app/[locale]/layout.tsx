@@ -83,7 +83,6 @@ export default async function LocaleLayout({
       {/* Column layout: <main> grows, so the footer sits at the bottom even on short pages.
           pb-20 keeps content clear of the phone bottom menu and the mobile cart bar. */}
       {/* suppressHydrationWarning: browser extensions (ColorZilla, Grammarly...) inject attributes into <body> */}
-      <body suppressHydrationWarning className="flex min-h-screen flex-col pb-20 md:pb-0">
       <body suppressHydrationWarning className="flex min-h-screen flex-col pb-24 md:pb-0">
         <NextIntlClientProvider messages={messages}>
           <PaymentSettingsProvider enabled={paymentEnabled}>
