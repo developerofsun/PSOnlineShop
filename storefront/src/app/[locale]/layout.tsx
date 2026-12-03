@@ -17,6 +17,7 @@ import { PaymentSettingsProvider } from '@/components/PaymentSettings';
 import MiniCart from '@/components/MiniCart';
 import PwaRegister from '@/components/PwaRegister';
 import SearchDialog from '@/components/SearchDialog';
+import SiteLoader from '@/components/SiteLoader';
 import TestModeNotice from '@/components/TestModeNotice';
 import MobileNav from '@/components/MobileNav';
 import { isRtl, routing } from '@/i18n/routing';
@@ -78,10 +79,16 @@ export default async function LocaleLayout({
   // Payments on/off (Admin → Settings → Payments). When off, checkout is paused everywhere.
   const paymentEnabled = settings?.['site.payment_enabled'] !== 'false';
 
+  // Page loader (Admin → Settings → Loader). The colours are checked by the component, so a bad value
+  // falls back to the default instead of breaking the page.
+  const loaderEnabled = settings?.['site.loader_enabled'] !== 'false';
+  const loaderScope: 'home' | 'all' = settings?.['site.loader_scope'] === 'all' ? 'all' : 'home';
+  const loaderText = settings?.[`site.loader_text.${locale}`]?.trim() || t('loading');
+
   return (
     <html lang={locale} dir={isRtl(locale) ? 'rtl' : 'ltr'}>
       {/* Column layout: <main> grows, so the footer sits at the bottom even on short pages.
-          pb-20 keeps content clear of the phone bottom menu and the mobile cart bar. */}
+          pb-24 keeps content clear of the phone bottom menu and the mobile cart bar. */}
       {/* suppressHydrationWarning: browser extensions (ColorZilla, Grammarly...) inject attributes into <body> */}
       <body suppressHydrationWarning className="flex min-h-screen flex-col pb-24 md:pb-0">
         <NextIntlClientProvider messages={messages}>
@@ -102,6 +109,15 @@ export default async function LocaleLayout({
               <MobileNav support={assistant} />
               <LocationPrompt />
               {assistant && <AssistantWidget />}
+              {loaderEnabled && (
+                <SiteLoader
+                  scope={loaderScope}
+                  text={loaderText}
+                  background={settings?.['site.loader_bg_color'] ?? ''}
+                  color={settings?.['site.loader_text_color'] ?? ''}
+                  accent={settings?.['site.loader_accent_color'] ?? ''}
+                />
+              )}
               <PwaRegister />
               <AppBootstrap />
             </MapSettingsProvider>

@@ -330,6 +330,7 @@
     "checkout": "Checkout",
     "viewCart": "View cart",
     "close": "Close",
+    "minimize": "Minimize",
     "note": "Shipping is calculated in the next step.",
     "salesPaused": "Sales are paused right now."
   },

@@ -54,6 +54,13 @@ type Values = {
   'site.test_mode_ribbon.fa': string;
   'site.test_mode_ribbon.en': string;
   'site.payment_enabled': boolean;
+  'site.loader_enabled': boolean;
+  'site.loader_scope': 'home' | 'all';
+  'site.loader_text.fa': string;
+  'site.loader_text.en': string;
+  'site.loader_bg_color': string;
+  'site.loader_text_color': string;
+  'site.loader_accent_color': string;
   'payment.gateway': string;
   'payment.customer_choice': boolean;
   'payment.zarinpal.merchant_id': string;
@@ -166,6 +173,13 @@ export default function SettingsPage() {
       'site.test_mode_ribbon.fa': data['site.test_mode_ribbon.fa'] ?? '',
       'site.test_mode_ribbon.en': data['site.test_mode_ribbon.en'] ?? '',
       'site.payment_enabled': data['site.payment_enabled'] !== 'false',
+      'site.loader_enabled': data['site.loader_enabled'] !== 'false',
+      'site.loader_scope': (data['site.loader_scope'] as 'home' | 'all') || 'home',
+      'site.loader_text.fa': data['site.loader_text.fa'] ?? '',
+      'site.loader_text.en': data['site.loader_text.en'] ?? '',
+      'site.loader_bg_color': data['site.loader_bg_color'] || '#ffffff',
+      'site.loader_text_color': data['site.loader_text_color'] || '#134f21',
+      'site.loader_accent_color': data['site.loader_accent_color'] || '#28a745',
     });
   }, [data, form]);
 
@@ -389,6 +403,52 @@ export default function SettingsPage() {
           >
             <Switch checkedChildren="چسبان" unCheckedChildren="عادی" />
           </Form.Item>
+        </Card>
+
+        <Card title="لودر (صفحه‌ی بارگذاری)" style={{ marginBottom: 16 }}>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="صفحه‌ی بارگذاری که مشتری پیش از آماده شدن سایت می‌بیند: متن و رنگ‌ها را همین‌جا تعیین می‌کنید و انتخاب می‌کنید فقط صفحه‌ی اصلی را بپوشاند یا همه‌ی صفحات را."
+          />
+          <Form.Item
+            name="site.loader_enabled"
+            label="نمایش لودر"
+            valuePropName="checked"
+            extra="با خاموش کردن آن هیچ لودری نمایش داده نمی‌شود."
+          >
+            <Switch checkedChildren="روشن" unCheckedChildren="خاموش" />
+          </Form.Item>
+          <Form.Item
+            name="site.loader_scope"
+            label="کجا نمایش داده شود"
+            extra="«فقط صفحه‌ی اصلی» فقط هنگام باز شدن صفحه‌ی اول؛ «همه‌ی صفحات» هنگام باز شدن هر صفحه و جابه‌جایی بین صفحه‌ها."
+          >
+            <Select
+              options={[
+                { value: 'home', label: 'فقط صفحه‌ی اصلی' },
+                { value: 'all', label: 'همه‌ی صفحات' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item name="site.loader_text.fa" label="متن لودر (فارسی)" extra="خالی = «در حال بارگذاری...»">
+            <Input placeholder="در حال بارگذاری..." />
+          </Form.Item>
+          <Form.Item name="site.loader_text.en" label="Loader text (English)" extra="Empty = the built-in «Loading...».">
+            <Input dir="ltr" placeholder="Loading..." />
+          </Form.Item>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item name="site.loader_bg_color" label="رنگ پس‌زمینه">
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.loader_text_color" label="رنگ متن">
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.loader_accent_color" label="رنگ چرخنده‌ی لودینگ">
+              <ColorField />
+            </Form.Item>
+          </div>
         </Card>
 
         <Card title="نوار بالای هدر" style={{ marginBottom: 16 }}>

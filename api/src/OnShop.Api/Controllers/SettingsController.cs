@@ -73,6 +73,17 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
             && !(int.TryParse(mins, out var m) && m is >= 0 and <= 1440))
             return BadRequest(new { error = "محدودیت روزانه باید عددی بین ۰ تا ۱۴۴۰ دقیقه باشد." });
 
+        // Page loader (admin → Settings → Loader): its colours and the scope it is shown in.
+        foreach (var key in new[] { "site.loader_bg_color", "site.loader_text_color", "site.loader_accent_color" })
+        {
+            if (!values.TryGetValue(key, out var loaderColor) || string.IsNullOrWhiteSpace(loaderColor)) continue;
+            if (!ColorRx().IsMatch(loaderColor))
+                return BadRequest(new { error = "رنگ‌های لودر باید به شکل #RRGGBB باشند." });
+        }
+        if (values.TryGetValue("site.loader_scope", out var loaderScope) && !string.IsNullOrWhiteSpace(loaderScope)
+            && !new[] { "home", "all" }.Contains(loaderScope))
+            return BadRequest(new { error = "محل نمایش لودر نامعتبر است." });
+
         var existing = await db.Settings.ToDictionaryAsync(s => s.Key);
         foreach (var (k, v) in values)
         {

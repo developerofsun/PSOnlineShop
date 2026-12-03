@@ -229,8 +229,9 @@ export default function AssistantWidget() {
 
   if (!open) {
     return (
+      // The phone bottom menu has its own support button, so the floating launcher is desktop-only.
       <div
-        className="site-assistant fixed end-3 z-[55] flex flex-col items-end gap-2"
+        className="site-assistant fixed end-3 z-[55] hidden flex-col items-end gap-2 md:flex"
         data-lifted={lifted ? 'true' : undefined}
       >
         {nudge && (

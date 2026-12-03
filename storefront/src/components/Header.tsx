@@ -49,8 +49,8 @@ export default async function Header({
       )}
       {/* Only the main bar sticks to the top while scrolling (optional, Settings → Header) */}
       <div className={`site-header-bar ${sticky ? 'sticky top-0 z-40' : 'relative'} border-b border-slate-200`}>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <Link href="/" className="flex items-center gap-2 text-brand-700" aria-label={siteName}>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 md:gap-x-4 md:gap-y-2 md:px-4 md:py-2.5">
+          <Link href="/" className="flex min-w-0 shrink items-center gap-2 text-brand-700" aria-label={siteName}>
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={logoUrl} alt="" className="site-header-logo-img w-auto object-contain" />

@@ -146,6 +146,14 @@
     height: var(--hdr-logo, 2.5rem);
     max-width: var(--hdr-logo-w, 200px);
   }
+  /* On phones the logo is scaled down a little, so the logo and the header actions share one row
+     instead of the actions dropping to a second line. */
+  @media (max-width: 767px) {
+    .site-header .site-header-logo-img {
+      height: calc(var(--hdr-logo, 2.5rem) * 0.7);
+      max-width: min(var(--hdr-logo-w, 200px), 40vw);
+    }
+  }
   .site-header .site-header-name {
     font-size: var(--hdr-name, 1.7rem);
   }
@@ -189,14 +197,16 @@
   .site-mobile-dock {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
+  /* The dock is one 3rem row plus its 0.75rem bottom padding; the cart bar and the assistant sit
+     just above it, and step one bar higher while the cart bar is showing. */
   .site-cart-bar {
-    bottom: calc(4.45rem + env(safe-area-inset-bottom));
+    bottom: calc(3.85rem + env(safe-area-inset-bottom));
   }
   .site-assistant {
-    bottom: calc(4.45rem + env(safe-area-inset-bottom));
+    bottom: calc(3.85rem + env(safe-area-inset-bottom));
   }
   .site-assistant[data-lifted='true'] {
-    bottom: calc(4.45rem + env(safe-area-inset-bottom) + 4.5rem);
+    bottom: calc(3.85rem + env(safe-area-inset-bottom) + 3rem);
   }
   @media (min-width: 768px) {
     .site-assistant {
