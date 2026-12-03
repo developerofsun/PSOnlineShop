@@ -11,7 +11,7 @@ export default function ProductCard({ product }: { product: ProductListItem }) {
   const href = `/products/${encodeURIComponent(product.slug ?? '')}`;
 
   return (
-    <div className="group relative flex flex-col">
+    <div className="group relative flex flex-col rounded-xl border border-slate-200/80 bg-white p-2.5 transition-shadow hover:shadow-[0_12px_30px_-18px_rgba(15,23,42,.45)]">
       <div className="absolute end-2 top-2 z-10 flex flex-col gap-1.5">
         <FavButton productId={product.id} />
         <CompareButton productId={product.id} />

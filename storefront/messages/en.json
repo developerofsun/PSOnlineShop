@@ -11,6 +11,7 @@
     "compare": "Compare",
     "favorites": "Favorites",
     "account": "My account",
+    "support": "Support",
     "login": "Sign in / Register",
     "search": "Search",
     "searchPlaceholder": "Search products...",
@@ -169,6 +170,7 @@
   },
   "stories": {
     "title": "Stories",
+    "paused": "Paused",
     "close": "Close",
     "next": "Next",
     "prev": "Previous",
@@ -350,7 +352,27 @@
     "pickLocation": "Pick on map",
     "pausedTitle": "Sales are paused",
     "paused": "Online ordering and payment are unavailable right now. Please check back soon — we'll have it up again as soon as we can.",
-    "backToProducts": "Back to products"
+    "backToProducts": "Back to products",
+    "gateway": "Payment gateway",
+    "gatewayNote": "Payment goes through {name}.",
+    "gateways": {
+      "BehpardakhtMellat": "Behpardakht Mellat (Bank Mellat)",
+      "Zarinpal": "Zarinpal",
+      "Zibal": "Zibal",
+      "Offline": "Cash on delivery",
+      "Fake": "Test gateway"
+    },
+    "errors": {
+      "fullName": "Enter your full name.",
+      "phone": "The mobile number must be 11 digits and start with 09.",
+      "province": "Enter the province.",
+      "city": "Enter the city.",
+      "address": "Enter the full address.",
+      "postalCodeRequired": "Enter the postal code.",
+      "postalCodeDigits": "The postal code must contain digits only.",
+      "postalCodeLength": "The postal code must be 10 digits (you entered {count}).",
+      "location": "The point you picked on the map is not valid; choose it again."
+    }
   },
   "order": {
     "title": "Order",

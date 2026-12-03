@@ -67,7 +67,8 @@ public record AdminCategoryDetail(int Id, int? ParentId, int SortOrder, bool IsA
 // ---------- Orders ----------
 public record CartLine(int ProductId, int Quantity);
 public record CustomerInfo(string FullName, string Phone, string Province, string City, string Address, string PostalCode, string? Note, double? Lat = null, double? Lng = null);
-public record CheckoutRequest(List<CartLine> Items, CustomerInfo Customer, string? Locale);
+/// <summary>Gateway is the one the customer picked on the checkout page; null keeps the configured gateway.</summary>
+public record CheckoutRequest(List<CartLine> Items, CustomerInfo Customer, string? Locale, string? Gateway = null);
 public record CheckoutResponse(string OrderNumber, string RedirectUrl);
 
 public record OrderItemDto(int? ProductId, string Name, string Sku, long UnitPrice, int Quantity);

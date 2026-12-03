@@ -43,6 +43,8 @@ export default function AssistantWidget() {
   const pathname = usePathname();
   const cart = useCart((s) => s.items);
   const cartOpen = useUi((s) => s.cartOpen);
+  const assistantOpen = useUi((s) => s.assistantOpen);
+  const setAssistantOpen = useUi((s) => s.setAssistantOpen);
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
@@ -74,6 +76,13 @@ export default function AssistantWidget() {
     nudgeDismissed.current = true;
     setNudge(false);
   }
+
+  // The support shortcut next to the phone bottom menu asks for this chat to open.
+  useEffect(() => {
+    if (!assistantOpen) return;
+    openChat();
+    setAssistantOpen(false);
+  }, [assistantOpen, setAssistantOpen]);
 
   // Greeting, once the panel is opened for the first time.
   useEffect(() => {

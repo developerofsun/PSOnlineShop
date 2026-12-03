@@ -38,6 +38,7 @@ public static class PaymentGateways
 public static class PaymentKeys
 {
     public const string Gateway = "payment.gateway";
+    public const string CustomerChoice = "payment.customer_choice";
     public const string ZarinpalMerchantId = "payment.zarinpal.merchant_id";
     public const string ZarinpalSandbox = "payment.zarinpal.sandbox";
     public const string ZibalMerchant = "payment.zibal.merchant";
@@ -51,6 +52,7 @@ public static class PaymentKeys
     public static readonly string[] All =
     [
         Gateway,
+        CustomerChoice,
         ZarinpalMerchantId, ZarinpalSandbox,
         ZibalMerchant,
         MellatTerminalId, MellatUserName, MellatUserPassword, MellatServiceUrl, MellatStartPayUrl
@@ -67,6 +69,9 @@ public static class PaymentKeys
 public sealed record PaymentSettings
 {
     public string Gateway { get; init; } = PaymentGateways.Fake;
+
+    /// <summary>When on, the checkout page lets the customer pick among the gateways that are ready.</summary>
+    public bool CustomerChoice { get; init; }
 
     public string ZarinpalMerchantId { get; init; } = "";
     public bool ZarinpalSandbox { get; init; }
@@ -115,6 +120,7 @@ public sealed class PaymentSettingsStore(AppDbContext db, IConfiguration config)
         {
             Gateway = PaymentGateways.Canonical(Stored(PaymentKeys.Gateway) ?? config["Payment:Gateway"])
                       ?? "",
+            CustomerChoice = StoredFlag(PaymentKeys.CustomerChoice, "Payment:CustomerChoice"),
             ZarinpalMerchantId = Stored(PaymentKeys.ZarinpalMerchantId) ?? Config("Payment:Zarinpal:MerchantId"),
             ZarinpalSandbox = StoredFlag(PaymentKeys.ZarinpalSandbox, "Payment:Zarinpal:Sandbox"),
             ZibalMerchant = Stored(PaymentKeys.ZibalMerchant) ?? Config("Payment:Zibal:Merchant"),
@@ -126,6 +132,39 @@ public sealed class PaymentSettingsStore(AppDbContext db, IConfiguration config)
         };
     }
 }
+
+/// <summary>
+/// Whether a gateway can take a payment as configured. Saving is never blocked by this: the admin panel
+/// shows what is still missing so a half-filled gateway is never a mystery.
+/// </summary>
+public static class PaymentReadiness
+{
+    /// <summary>What is still missing before that gateway can take a payment, or null when it is ready.</summary>
+    public static string? Missing(PaymentSettings s, string? gateway) => PaymentGateways.Canonical(gateway) switch
+    {
+        PaymentGateways.Mellat => new[]
+        {
+            (string.IsNullOrWhiteSpace(s.MellatTerminalId), "شماره ترمینال"),
+            (string.IsNullOrWhiteSpace(s.MellatUserName), "نام کاربری"),
+            (string.IsNullOrWhiteSpace(s.MellatUserPassword), "رمز درگاه"),
+        }.Where(x => x.Item1).Select(x => x.Item2).ToList() is { Count: > 0 } missing
+            ? $"درگاه به‌پرداخت ملت هنوز {string.Join("، ", missing)} را ندارد؛ تا تکمیل آن پرداخت انجام نمی‌شود."
+            : null,
+
+        PaymentGateways.Zarinpal when string.IsNullOrWhiteSpace(s.ZarinpalMerchantId) =>
+            "شناسه پذیرنده (Merchant ID) زرین‌پال را وارد کنید؛ تا آن زمان پرداخت انجام نمی‌شود.",
+
+        PaymentGateways.Zibal when string.IsNullOrWhiteSpace(s.ZibalMerchant) =>
+            "کد پذیرنده (Merchant) زیبال را وارد کنید؛ تا آن زمان پرداخت انجام نمی‌شود.",
+
+        PaymentGateways.Zarinpal or PaymentGateways.Zibal or PaymentGateways.Offline or PaymentGateways.Fake => null,
+
+        _ => "درگاه پرداخت انتخاب‌شده معتبر نیست."
+    };
+}
+
+/// <summary>One gateway a customer may pick at checkout (key is the canonical gateway name).</summary>
+public sealed record PaymentChoice(string Key, bool RequiresPayment);
 
 /// <summary>Thrown when the gateway chosen in settings cannot be used as configured.</summary>
 public sealed class PaymentConfigurationException(string message) : Exception(message);
@@ -143,7 +182,16 @@ public sealed class PaymentGatewayResolver(
     FakePaymentGateway fake,
     IHostEnvironment env)
 {
-    public async Task<(IPaymentGateway Gateway, PaymentSettings Settings)> ResolveAsync(CancellationToken ct)
+    public async Task<(IPaymentGateway Gateway, PaymentSettings Settings)> ResolveAsync(CancellationToken ct) =>
+        await ResolveAsync(null, ct);
+
+    /// <summary>
+    /// The gateway for a new payment. <paramref name="requested"/> is the customer's pick from the
+    /// checkout page; it is honoured only when the admin allows a choice and that gateway is ready,
+    /// otherwise the configured gateway is used (which is also what an older client sends).
+    /// </summary>
+    public async Task<(IPaymentGateway Gateway, PaymentSettings Settings)> ResolveAsync(
+        string? requested, CancellationToken ct)
     {
         var settings = await store.GetAsync(ct);
 
@@ -151,11 +199,75 @@ public sealed class PaymentGatewayResolver(
                    ?? throw new PaymentConfigurationException(
                        $"Unknown payment gateway '{settings.Gateway}'. Choose one in Admin → Settings → Payments.");
 
+        var picked = PaymentGateways.Canonical(requested);
+        if (settings.CustomerChoice && picked is not null && Selectable(settings).Any(c => c.Key == picked))
+            name = picked;
+
+        return (ByName(name), settings);
+    }
+
+    /// <summary>
+    /// The callback does not say which gateway sent it, so the configured gateway is tried first and,
+    /// when the admin allows a choice, the other ready gateways are asked in turn: each one only
+    /// recognizes its own parameters (Mellat posts a form, Zibal sends trackId, Zarinpal an authority).
+    /// </summary>
+    public async Task<(IPaymentGateway Gateway, PaymentSettings Settings)> ResolveCallbackAsync(
+        HttpRequest request, CancellationToken ct)
+    {
+        var settings = await store.GetAsync(ct);
+        var configured = ByName(PaymentGateways.Canonical(settings.Gateway)
+            ?? throw new PaymentConfigurationException(
+                $"Unknown payment gateway '{settings.Gateway}'. Choose one in Admin → Settings → Payments."));
+
+        if (await configured.ReadCallbackAsync(request, ct) is not null) return (configured, settings);
+        if (!settings.CustomerChoice) return (configured, settings);
+
+        foreach (var candidate in new IPaymentGateway[] { zibal, mellat, zarinpal })
+        {
+            if (candidate.Name == configured.Name) continue;
+            if (PaymentReadiness.Missing(settings, candidate.Name) is not null) continue;
+            if (await candidate.ReadCallbackAsync(request, ct) is not null) return (candidate, settings);
+        }
+
+        return (configured, settings);
+    }
+
+    /// <summary>Gateways the checkout page may offer, or null when the admin keeps the choice to themselves.</summary>
+    public async Task<IReadOnlyList<PaymentChoice>?> SelectableAsync(CancellationToken ct)
+    {
+        var settings = await store.GetAsync(ct);
+        return settings.CustomerChoice ? Selectable(settings) : null;
+    }
+
+    /// <summary>The gateway instance for a canonical name (for routes that work with every gateway).</summary>
+    public IPaymentGateway ForName(string name) => ByName(PaymentGateways.Canonical(name) ?? string.Empty);
+
+    /// <summary>
+    /// The configured gateway plus every other gateway that has all of its credentials. Cash on delivery
+    /// is only offered when the shop itself runs on it, so enabling the choice never quietly adds COD.
+    /// </summary>
+    private List<PaymentChoice> Selectable(PaymentSettings settings)
+    {
+        var configured = PaymentGateways.Canonical(settings.Gateway);
+        var list = new List<PaymentChoice>();
+        foreach (var name in PaymentGateways.All)
+        {
+            if (name == PaymentGateways.Fake) continue; // development only, never offered to customers
+            if (name == PaymentGateways.Offline && name != configured) continue;
+            if (PaymentReadiness.Missing(settings, name) is not null) continue;
+            list.Add(new PaymentChoice(name, ByName(name).RequiresPayment));
+        }
+        return list.OrderByDescending(c => c.Key == configured).ToList();
+    }
+
+    /// <summary>The gateway instance for a canonical name; the Fake one is refused in Production.</summary>
+    private IPaymentGateway ByName(string name)
+    {
         if (name == PaymentGateways.Fake && env.IsProduction())
             throw new PaymentConfigurationException(
                 "The Fake payment gateway must not be used in Production. Choose a real gateway in Admin → Settings → Payments.");
 
-        IPaymentGateway gateway = name switch
+        return name switch
         {
             PaymentGateways.Mellat => mellat,
             PaymentGateways.Zarinpal => zarinpal,
@@ -163,7 +275,5 @@ public sealed class PaymentGatewayResolver(
             PaymentGateways.Offline => offline,
             _ => fake
         };
-
-        return (gateway, settings);
     }
 }

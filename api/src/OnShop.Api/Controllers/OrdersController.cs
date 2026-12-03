@@ -37,7 +37,9 @@ public class OrdersController(
         PaymentSettings paymentSettings;
         try
         {
-            (gateway, paymentSettings) = await gateways.ResolveAsync(ct);
+            // The customer may have picked a gateway on the checkout page; the resolver validates the pick
+            // against the gateways the admin allows and falls back to the configured one.
+            (gateway, paymentSettings) = await gateways.ResolveAsync(req.Gateway, ct);
         }
         catch (PaymentConfigurationException ex)
         {
@@ -48,12 +50,24 @@ public class OrdersController(
         var c = req.Customer;
         var phone = Text.NormalizePhone(c.Phone);
         var postal = Text.Normalize(c.PostalCode).Trim();
-        if (string.IsNullOrWhiteSpace(c.FullName) || string.IsNullOrWhiteSpace(c.Province)
-            || string.IsNullOrWhiteSpace(c.City) || string.IsNullOrWhiteSpace(c.Address))
-            return BadRequest(new { error = "اطلاعات گیرنده کامل نیست." });
-        if (!Text.IsMobile(phone)) return BadRequest(new { error = "شماره موبایل نامعتبر است." });
-        if (!Text.IsPostalCode(postal)) return BadRequest(new { error = "کد پستی باید ۱۰ رقم باشد." });
-        if (!Text.IsValidCoordinate(c.Lat, c.Lng)) return BadRequest(new { error = "موقعیت روی نقشه نامعتبر است." });
+        // One message per field, all at once: the checkout page marks the exact input and never has to
+        // guess which one of five problems the single old message meant.
+        var errors = new Dictionary<string, string>();
+        if (string.IsNullOrWhiteSpace(c.FullName)) errors["fullName"] = "نام و نام خانوادگی را کامل وارد کنید.";
+        if (string.IsNullOrWhiteSpace(c.Province)) errors["province"] = "استان را وارد کنید.";
+        if (string.IsNullOrWhiteSpace(c.City)) errors["city"] = "شهر را وارد کنید.";
+        if (string.IsNullOrWhiteSpace(c.Address)) errors["address"] = "آدرس کامل را وارد کنید.";
+        if (!Text.IsMobile(phone)) errors["phone"] = "شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.";
+        if (!Text.IsPostalCode(postal))
+            errors["postalCode"] = postal.Length switch
+            {
+                0 => "کد پستی را وارد کنید.",
+                10 => "کد پستی باید فقط رقم باشد.",
+                _ => $"کد پستی باید ۱۰ رقم باشد (الان {postal.Length} رقم وارد شده).",
+            };
+        if (!Text.IsValidCoordinate(c.Lat, c.Lng))
+            errors["location"] = "موقعیت انتخاب‌شده روی نقشه معتبر نیست؛ دوباره انتخاب کنید.";
+        if (errors.Count > 0) return BadRequest(new { error = errors.Values.First(), errors });
 
         // Merge duplicate lines, load products from DB: the client never decides prices.
         var lines = req.Items.GroupBy(i => i.ProductId)
@@ -144,7 +158,9 @@ public class OrdersController(
         PaymentSettings paymentSettings;
         try
         {
-            (gateway, paymentSettings) = await gateways.ResolveAsync(ct);
+            // The callback does not name its gateway: the configured one is tried first, then the other
+            // ready gateways, each recognizing only its own parameters.
+            (gateway, paymentSettings) = await gateways.ResolveCallbackAsync(Request, ct);
         }
         catch (PaymentConfigurationException ex)
         {
@@ -209,20 +225,46 @@ public class OrdersController(
         var o = await db.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Number == order, ct);
         if (o?.PaymentAuthority is null) return NotFound();
 
-        string? html;
         try
         {
-            var (gateway, paymentSettings) = await gateways.ResolveAsync(ct);
-            html = await gateway.BuildRedirectPageAsync(o.PaymentAuthority, paymentSettings);
+            // The customer may have paid through a gateway other than the configured one (customer choice),
+            // so every ready gateway is asked for the page; only Mellat builds one.
+            var (configured, paymentSettings) = await gateways.ResolveAsync(ct);
+            var candidates = new List<IPaymentGateway> { configured };
+            if (paymentSettings.CustomerChoice)
+            {
+                foreach (var name in PaymentGateways.All)
+                {
+                    if (name == PaymentGateways.Fake || name == configured.Name) continue;
+                    if (PaymentReadiness.Missing(paymentSettings, name) is not null) continue;
+                    candidates.Add(gateways.ForName(name));
+                }
+            }
+
+            foreach (var gateway in candidates)
+            {
+                if (await gateway.BuildRedirectPageAsync(o.PaymentAuthority, paymentSettings) is { } html)
+                    return Content(html, "text/html; charset=utf-8");
+            }
+            return NotFound();
         }
         catch (PaymentConfigurationException ex)
         {
             log.LogError("Payment start page for a misconfigured gateway: {Error}", ex.Message);
             return StatusCode(503, new { error = "درگاه پرداخت پیکربندی نشده است؛ لطفاً با پشتیبانی تماس بگیرید." });
         }
+    }
 
-        if (html is null) return NotFound();
-        return Content(html, "text/html; charset=utf-8");
+    // ---------- Gateways the customer may pick on the checkout page ----------
+    [HttpGet("payments/gateways"), AllowAnonymous]
+    public async Task<ActionResult<IReadOnlyList<PaymentChoice>>> Gateways(CancellationToken ct)
+    {
+        // Payments switched off in the admin: checkout is paused, so there is nothing to pick.
+        var paymentsOn = await db.Settings.Where(s => s.Key == "site.payment_enabled")
+            .Select(s => s.Value).FirstOrDefaultAsync(ct);
+        if (paymentsOn == "false") return Ok(Array.Empty<PaymentChoice>());
+
+        return Ok(await gateways.SelectableAsync(ct) ?? (IReadOnlyList<PaymentChoice>)Array.Empty<PaymentChoice>());
     }
 
     // ---------- Guest order lookup (order number + phone) ----------

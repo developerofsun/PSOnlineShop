@@ -47,7 +47,7 @@
       placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20;
   }
   .card {
-    @apply rounded-lg border border-slate-200 bg-white;
+    @apply rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)];
   }
   .section-title {
     @apply flex items-baseline justify-between gap-3;
@@ -184,26 +184,105 @@
     color: var(--hdr-text, #5c584f);
   }
 
-  /* Phone bottom menu (MobileNav.tsx): the safe-area padding keeps it above the home indicator on notched phones. */
-  .site-bottom-nav {
-    padding-bottom: env(safe-area-inset-bottom);
+  /* Phone bottom menu (MobileNav.tsx): a floating dock just above the home indicator on notched phones.
+     The mini-cart bar and the assistant sit above it, never over it. */
+  .site-mobile-dock {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
-  /* The mini-cart summary floats above the bottom menu. */
   .site-cart-bar {
-    bottom: calc(3.75rem + env(safe-area-inset-bottom) + 0.5rem);
+    bottom: calc(4.45rem + env(safe-area-inset-bottom));
   }
-  /* The shop assistant starts above the bottom menu, never over it, and moves up while the mini-cart bar shows. */
   .site-assistant {
-    bottom: calc(3.75rem + env(safe-area-inset-bottom) + 0.5rem);
+    bottom: calc(4.45rem + env(safe-area-inset-bottom));
   }
   .site-assistant[data-lifted='true'] {
-    bottom: calc(3.75rem + env(safe-area-inset-bottom) + 4.5rem);
+    bottom: calc(4.45rem + env(safe-area-inset-bottom) + 4.5rem);
   }
   @media (min-width: 768px) {
     .site-assistant {
       bottom: 1rem;
     }
   }
+
+  /* Checkout: the input that is wrong and the message under it (CheckoutForm.tsx). */
+  .input-invalid {
+    @apply border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-500/20;
+  }
+  .field-error {
+    @apply mt-1 block text-xs font-medium text-red-600;
+  }
+
+  /* Story circles (StoriesBar.tsx): a thin ring around the picture, grey once it has been seen. */
+  .stories-track {
+    @apply flex gap-4 overflow-x-auto pb-1;
+    scrollbar-width: none;
+  }
+  .stories-track::-webkit-scrollbar {
+    display: none;
+  }
+  .stories-ring {
+    background: linear-gradient(135deg, #f0b429 0%, #28a745 100%);
+  }
+  .stories-ring-seen {
+    background: #e4e1da;
+  }
+}
+
+/* ---------- Story viewer ---------- */
+@keyframes story-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes story-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.story-viewer {
+  animation: story-in 0.16s ease-out both;
+  overscroll-behavior: contain;
+}
+.story-card {
+  animation: story-card-in 0.18s ease-out both;
+}
+/* The invisible tap zones cover the story but only ever pause it while a finger is held down. */
+.story-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 10;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.story-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 20;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-top: -1.125rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.story-arrow:hover {
+  background: rgba(0, 0, 0, 0.55);
 }
 
 /* Footer "html" element (admin footer designer): keep pasted badges inside their column. */

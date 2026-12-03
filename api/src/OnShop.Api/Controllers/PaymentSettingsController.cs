@@ -30,6 +30,7 @@ public class PaymentSettingsController(
         return Ok(new Dictionary<string, string?>
         {
             [PaymentKeys.Gateway] = s.Gateway,
+            [PaymentKeys.CustomerChoice] = s.CustomerChoice ? "true" : "false",
             [PaymentKeys.ZarinpalMerchantId] = s.ZarinpalMerchantId,
             [PaymentKeys.ZarinpalSandbox] = s.ZarinpalSandbox ? "true" : "false",
             [PaymentKeys.ZibalMerchant] = s.ZibalMerchant,
@@ -38,7 +39,7 @@ public class PaymentSettingsController(
             [PaymentKeys.MellatServiceUrl] = s.MellatServiceUrl,
             [PaymentKeys.MellatStartPayUrl] = s.MellatStartPayUrl,
             [HasPasswordKey] = string.IsNullOrWhiteSpace(s.MellatUserPassword) ? "false" : "true",
-            [ReadyKey] = Incomplete(s) is null ? "true" : "false"
+            [ReadyKey] = PaymentReadiness.Missing(s, s.Gateway) is null ? "true" : "false"
         });
     }
 
@@ -60,6 +61,8 @@ public class PaymentSettingsController(
         var candidate = current with
         {
             Gateway = gateway,
+            CustomerChoice = Pick(PaymentKeys.CustomerChoice, current.CustomerChoice ? "true" : "false")
+                .Equals("true", StringComparison.OrdinalIgnoreCase),
             ZarinpalMerchantId = Pick(PaymentKeys.ZarinpalMerchantId, current.ZarinpalMerchantId),
             ZarinpalSandbox = Pick(PaymentKeys.ZarinpalSandbox, current.ZarinpalSandbox ? "true" : "false")
                 .Equals("true", StringComparison.OrdinalIgnoreCase),
@@ -103,7 +106,7 @@ public class PaymentSettingsController(
         }
 
         await db.SaveChangesAsync(ct);
-        return Ok(new { warning = Incomplete(candidate) });
+        return Ok(new { warning = PaymentReadiness.Missing(candidate, candidate.Gateway) });
     }
 
     /// <summary>Null when the values are well formed; otherwise a message for the admin. Emptiness is fine.</summary>
@@ -130,33 +133,6 @@ public class PaymentSettingsController(
                 return "درگاه پرداخت انتخاب‌شده معتبر نیست.";
         }
     }
-
-    /// <summary>
-    /// What is still missing before the chosen gateway can take a payment, or null when it is ready. Saving is
-    /// not blocked by this: the admin panel shows it as a warning so a half-filled gateway is never a mystery.
-    /// </summary>
-    internal static string? Incomplete(PaymentSettings s) =>
-        PaymentGateways.Canonical(s.Gateway) switch
-        {
-            PaymentGateways.Mellat => new[]
-            {
-                (string.IsNullOrWhiteSpace(s.MellatTerminalId), "شماره ترمینال"),
-                (string.IsNullOrWhiteSpace(s.MellatUserName), "نام کاربری"),
-                (string.IsNullOrWhiteSpace(s.MellatUserPassword), "رمز درگاه"),
-            }.Where(x => x.Item1).Select(x => x.Item2).ToList() is { Count: > 0 } missing
-                ? $"درگاه به‌پرداخت ملت هنوز {string.Join("، ", missing)} را ندارد؛ تا تکمیل آن پرداخت انجام نمی‌شود."
-                : null,
-
-            PaymentGateways.Zarinpal when string.IsNullOrWhiteSpace(s.ZarinpalMerchantId) =>
-                "شناسه پذیرنده (Merchant ID) زرین‌پال را وارد کنید؛ تا آن زمان پرداخت انجام نمی‌شود.",
-
-            PaymentGateways.Zibal when string.IsNullOrWhiteSpace(s.ZibalMerchant) =>
-                "کد پذیرنده (Merchant) زیبال را وارد کنید؛ تا آن زمان پرداخت انجام نمی‌شود.",
-
-            PaymentGateways.Zarinpal or PaymentGateways.Zibal or PaymentGateways.Offline or PaymentGateways.Fake => null,
-
-            _ => "درگاه پرداخت انتخاب‌شده معتبر نیست."
-        };
 
     private static bool IsHttpUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri)

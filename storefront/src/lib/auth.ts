@@ -35,10 +35,15 @@ export const useAuth = create<AuthState>()(
   ),
 );
 
+/** Per-field validation messages from the API (for example checkout's { phone: "..." }). */
+export type FieldErrors = Record<string, string>;
+
 export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** Field name → message, so a form can mark the exact input that is wrong. */
+    public fields: FieldErrors = {},
   ) {
     super(message);
   }
@@ -60,10 +65,20 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     const data = await res.json().catch(() => ({}));
     // {error} from our endpoints, or ASP.NET's {title, errors}; never a bare "Error 400".
     const errors = (data.errors ?? {}) as Record<string, unknown>;
-    const firstError = Object.values(errors)
-      .flatMap((v) => (Array.isArray(v) ? v : [v]))
-      .find((v): v is string => typeof v === 'string' && v.length > 0);
-    throw new ApiError(data.error ?? firstError ?? data.title ?? `Error ${res.status}`, res.status);
+    const fields: FieldErrors = {};
+    for (const [name, value] of Object.entries(errors)) {
+      const text = Array.isArray(value)
+        ? value.find((v): v is string => typeof v === 'string' && v.length > 0)
+        : typeof value === 'string' && value
+          ? value
+          : undefined;
+      if (text) fields[name] = text;
+    }
+    throw new ApiError(
+      data.error ?? Object.values(fields)[0] ?? data.title ?? `Error ${res.status}`,
+      res.status,
+      fields,
+    );
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

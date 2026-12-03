@@ -55,6 +55,7 @@ type Values = {
   'site.test_mode_ribbon.en': string;
   'site.payment_enabled': boolean;
   'payment.gateway': string;
+  'payment.customer_choice': boolean;
   'payment.zarinpal.merchant_id': string;
   'payment.zarinpal.sandbox': boolean;
   'payment.zibal.merchant': string;
@@ -173,6 +174,7 @@ export default function SettingsPage() {
     setHasPassword(pay['payment.mellat.has_password'] === 'true');
     form.setFieldsValue({
       'payment.gateway': pay['payment.gateway'] || 'Fake',
+      'payment.customer_choice': pay['payment.customer_choice'] === 'true',
       'payment.zarinpal.merchant_id': pay['payment.zarinpal.merchant_id'] ?? '',
       'payment.zarinpal.sandbox': pay['payment.zarinpal.sandbox'] === 'true',
       'payment.zibal.merchant': pay['payment.zibal.merchant'] ?? '',
@@ -545,6 +547,15 @@ export default function SettingsPage() {
             extra="پرداخت سفارش‌های جدید از این درگاه انجام می‌شود. اگر مشتری در همان لحظه در حال پرداخت از درگاه قبلی باشد، بازگشت او ممکن است کامل نشود؛ پس بهتر است درگاه را در ساعات کم‌ترافیک عوض کنید و سفارش‌های «در انتظار پرداخت» را یک بار مرور کنید."
           >
             <Select options={GATEWAYS} />
+          </Form.Item>
+
+          <Form.Item
+            name="payment.customer_choice"
+            label="انتخاب درگاه توسط مشتری"
+            valuePropName="checked"
+            extra="اگر روشن باشد، مشتری در صفحه‌ی پرداخت بین درگاه‌هایی که مشخصات‌شان کامل است انتخاب می‌کند (درگاه فعال و هر درگاه دیگری که تکمیل شده باشد). پرداخت در محل فقط وقتی در این فهرست می‌آید که درگاه فعال همین باشد. اگر خاموش باشد، همیشه از درگاه فعال استفاده می‌شود."
+          >
+            <Switch checkedChildren="آزاد" unCheckedChildren="فقط درگاه فعال" />
           </Form.Item>
 
           <Form.Item

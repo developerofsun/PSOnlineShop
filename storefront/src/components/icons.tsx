@@ -122,6 +122,16 @@ export const ChatIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+/** Support headset: the floating shortcut to the shop assistant next to the phone bottom menu. */
+export const HeadsetIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...p}>
+    <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+    <path d="M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2z" />
+    <path d="M20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z" />
+    <path d="M18 18v1a3 3 0 0 1-3 3h-2" />
+  </svg>
+);
+
 export const CubeIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
