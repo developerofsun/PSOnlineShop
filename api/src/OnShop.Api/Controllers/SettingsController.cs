@@ -21,12 +21,13 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
             .ToDictionaryAsync(s => s.Key, s => s.Value);
 
     /// <summary>
-    /// Every site setting. Payment keys are excluded on purpose: they contain the gateway's terminal
-    /// password and are reached through /api/admin/payment, which never returns it.
+    /// Every site setting. Payment and AI keys are excluded on purpose: they hold credentials and are
+    /// reached through /api/admin/payment and /api/admin/media/ai, which never return them.
     /// </summary>
     [HttpGet("api/admin/settings"), Authorize(Policy = Permissions.SettingsManage)]
     public async Task<Dictionary<string, string?>> All()
-        => await db.Settings.AsNoTracking().Where(s => !s.Key.StartsWith("payment."))
+        => await db.Settings.AsNoTracking()
+            .Where(s => !s.Key.StartsWith("payment.") && !s.Key.StartsWith("ai."))
             .ToDictionaryAsync(s => s.Key, s => s.Value);
 
     [HttpPut("api/admin/settings"), Authorize(Policy = Permissions.SettingsManage)]
@@ -38,6 +39,10 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
         // Payment keys hold credentials and are validated + written only by PaymentSettingsController.
         if (values.Keys.Any(PaymentKeys.IsReserved))
             return BadRequest(new { error = "تنظیمات درگاه پرداخت فقط از بخش «درگاه پرداخت» ذخیره می‌شود." });
+
+        // AI keys are secret too, and are written only by /api/admin/media/ai.
+        if (values.Keys.Any(ImageAiKeys.IsReserved))
+            return BadRequest(new { error = "تنظیمات هوش مصنوعی تصویر فقط از بخش «هوش مصنوعی تصویر» ذخیره می‌شود." });
 
         // Logo: only a local upload (or empty). Minutes: a whole number 0..1440 (0 = unlimited).
         if (values.TryGetValue("site.logo_url", out var logo) && !Common.Text.IsLocalImage(logo))

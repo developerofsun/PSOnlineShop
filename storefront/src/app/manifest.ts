@@ -22,12 +22,13 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     display: 'standalone',
     background_color: '#fefdfb',
     theme_color: '#28a745',
-    // The installed app's icon. These point straight at the bundled PNGs: an icon that answers with a
-    // redirect (/favicon.ico) is skipped by the installer, which then draws its own letter monogram instead.
+    // The installed app's icon: the image uploaded in admin → Settings, re-encoded as a real PNG at exactly the
+    // declared pixel size (see app/app-icons/[size]/route.ts). An icon with the wrong size, or one that answers
+    // with a redirect, is skipped by the installer, which then draws its own letter monogram instead.
     icons: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/app-icons/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/app-icons/512', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/app-icons/maskable-512', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }

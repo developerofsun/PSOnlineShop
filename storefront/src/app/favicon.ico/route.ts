@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 import { API_URL, apiGet } from '@/lib/api';
 
 // The browser tab icon. No static favicon.ico ships with the app, so this route always answers, and
@@ -29,12 +30,21 @@ export async function GET() {
     try {
       const res = await fetch(`${API_URL}${uploaded}`, { cache: 'no-store' });
       if (res.ok) {
-        return new Response(await res.arrayBuffer(), {
-          headers: {
-            'Content-Type': res.headers.get('content-type') ?? 'image/png',
-            'Cache-Control': 'public, max-age=3600',
-          },
-        });
+        const type = res.headers.get('content-type') ?? '';
+        const bytes = Buffer.from(await res.arrayBuffer());
+        // Browsers do not agree on every format for a tab icon (the upload may be a .webp), so it is
+        // re-encoded as PNG, which they all accept.
+        if (type.includes('png') || type.includes('icon') || type.includes('svg')) {
+          return new Response(bytes, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' } });
+        }
+        try {
+          const png = await sharp(bytes).png().toBuffer();
+          return new Response(new Uint8Array(png), {
+            headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' },
+          });
+        } catch {
+          return new Response(bytes, { headers: { 'Content-Type': type || 'image/png', 'Cache-Control': 'public, max-age=3600' } });
+        }
       }
     } catch {
       // fall through to the bundled icon

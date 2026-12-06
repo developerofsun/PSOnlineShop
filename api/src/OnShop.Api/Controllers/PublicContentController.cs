@@ -164,14 +164,14 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
             page.Translations.ToDictionary(x => x.Lang, x => x.Slug), blocks);
     }
 
-    /// <summary>The block's background panel; blocks saved before it existed (or with a bad value) have none.</summary>
+    /// <summary>The block's background panel: a preset name, or ready CSS for a custom gradient; null when unset.</summary>
     private static string? BackgroundOf(string? configJson)
     {
         try
         {
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson);
-            var value = Str(doc.RootElement, "background");
-            return BlockBackgrounds.All.Contains(value) ? value : null;
+            var cfg = doc.RootElement;
+            return BlockBackgrounds.Css(Str(cfg, "background"), Str(cfg, "backgroundFrom"), Str(cfg, "backgroundTo"), Int(cfg, "backgroundAngle"));
         }
         catch (JsonException) { return null; }
     }

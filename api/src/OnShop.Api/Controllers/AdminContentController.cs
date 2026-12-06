@@ -225,7 +225,7 @@ public class AdminTextsController(AppDbContext db) : ControllerBase
 [ApiController, Route("api/admin/pages"), Authorize(Policy = Permissions.ContentManage)]
 public class AdminPagesController(AppDbContext db) : ControllerBase
 {
-    private static readonly string[] Sorts = ["newest", "price_asc", "price_desc", "discount"];
+    private static readonly string[] Sorts = ["newest", "price_asc", "price_desc", "discount", "popular"];
 
     private static JsonElement ParseConfig(string? json)
     {
@@ -318,17 +318,31 @@ public class AdminPagesController(AppDbContext db) : ControllerBase
         {
             var bg = bgNode.ValueKind == JsonValueKind.String ? bgNode.GetString() : null;
             if (bgNode.ValueKind != JsonValueKind.Null && !BlockBackgrounds.IsValid(bg)) return "پس‌زمینه بلوک نامعتبر است.";
+            // A custom gradient: both stops must be plain hex colours, and the angle must stay in range.
+            if (bg == BlockBackgrounds.Custom)
+            {
+                string? Stop(string name) =>
+                    cfg.TryGetProperty(name, out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                if (!BlockBackgrounds.IsColor(Stop("backgroundFrom")) || !BlockBackgrounds.IsColor(Stop("backgroundTo")))
+                    return "رنگ‌های گرادیان پس‌زمینه نامعتبر است.";
+                if (cfg.TryGetProperty("backgroundAngle", out var a) && a.ValueKind != JsonValueKind.Null
+                    && (a.ValueKind != JsonValueKind.Number || !a.TryGetInt32(out var angle) || angle < 0 || angle > 360))
+                    return "زاویه گرادیان پس‌زمینه باید عددی بین ۰ تا ۳۶۰ باشد.";
+            }
         }
         switch (b.Type)
         {
+            // A block that has no target picked yet is allowed to be saved: the admin keeps it while the
+            // editor is still filling it in, and the storefront simply renders nothing for it. Only an id that
+            // points at something deleted is a real error.
             case BlockTypes.Slider:
-                if (!TryInt(cfg, "sliderId", out var sid) || !await db.Sliders.AnyAsync(s => s.Id == sid)) return "اسلایدر انتخاب‌شده وجود ندارد.";
+                if (TryInt(cfg, "sliderId", out var sid) && !await db.Sliders.AnyAsync(s => s.Id == sid)) return "اسلایدر انتخاب‌شده وجود ندارد.";
                 break;
             case BlockTypes.Banner:
-                if (!TryInt(cfg, "bannerId", out var bid) || !await db.Banners.AnyAsync(x => x.Id == bid)) return "بنر انتخاب‌شده وجود ندارد.";
+                if (TryInt(cfg, "bannerId", out var bid) && !await db.Banners.AnyAsync(x => x.Id == bid)) return "بنر انتخاب‌شده وجود ندارد.";
                 break;
             case BlockTypes.Text:
-                if (!TryInt(cfg, "textId", out var tid) || !await db.ContentTexts.AnyAsync(x => x.Id == tid)) return "متن انتخاب‌شده وجود ندارد.";
+                if (TryInt(cfg, "textId", out var tid) && !await db.ContentTexts.AnyAsync(x => x.Id == tid)) return "متن انتخاب‌شده وجود ندارد.";
                 break;
             case BlockTypes.Products:
                 if (TryInt(cfg, "categoryId", out var cid) && !await db.Categories.AnyAsync(c => c.Id == cid)) return "دسته انتخاب‌شده وجود ندارد.";

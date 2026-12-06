@@ -41,7 +41,7 @@ export default function CategoryCarousel({ children }: { children: ReactNode }) 
   // Both arrows sit on the left and right edge, vertically centred on the row, and stay visible so the
   // direction of the row is always obvious. The one with nothing left to scroll is dimmed instead of removed.
   const arrow =
-    'absolute top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white text-slate-700 shadow-[0_1px_4px_rgba(15,23,42,.18)] ring-1 ring-slate-900/10 transition hover:text-brand-700 disabled:cursor-default disabled:opacity-30 sm:h-9 sm:w-9';
+    'absolute top-1/2 z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full bg-white text-slate-700 shadow-[0_1px_3px_rgba(15,23,42,.18)] ring-1 ring-slate-900/10 transition hover:text-brand-700 disabled:cursor-default disabled:opacity-30 sm:h-7 sm:w-7';
 
   return (
     <div className="relative">
@@ -59,7 +59,7 @@ export default function CategoryCarousel({ children }: { children: ReactNode }) 
         disabled={!canPrev}
         className={`${arrow} start-0`}
       >
-        <ChevronIcon className="h-5 w-5 ltr:rotate-180" />
+        <ChevronIcon className="h-3.5 w-3.5 ltr:rotate-180" />
       </button>
       <button
         type="button"
@@ -68,7 +68,7 @@ export default function CategoryCarousel({ children }: { children: ReactNode }) 
         disabled={!canNext}
         className={`${arrow} end-0`}
       >
-        <ChevronIcon className="h-5 w-5 rtl:rotate-180" />
+        <ChevronIcon className="h-3.5 w-3.5 rtl:rotate-180" />
       </button>
     </div>
   );

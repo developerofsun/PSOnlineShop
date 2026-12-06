@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace OnShop.Domain;
 
 public class Slider : Entity
@@ -57,8 +59,26 @@ public static class Devices
 /// </summary>
 public static class BlockBackgrounds
 {
-    public static readonly string[] All = ["mint", "green", "sand", "dark"];
+    public const string Custom = "custom";
+    public static readonly string[] All = ["mint", "green", "sand", "dark", Custom];
     public static bool IsValid(string? value) => value is null || value.Length == 0 || All.Contains(value);
+
+    /// <summary>A CSS colour picked in the admin (#rgb, #rrggbb or #rrggbbaa); everything else is rejected.</summary>
+    public static bool IsColor(string? value) =>
+        value is not null
+        && Regex.IsMatch(value, "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$");
+
+    /// <summary>
+    /// The background the storefront paints behind a block: a preset name it knows, or - when the admin picked
+    /// <see cref="Custom"/> - a ready CSS gradient built from the two colours and the angle.
+    /// </summary>
+    public static string? Css(string? background, string? from, string? to, int? angle)
+    {
+        if (string.IsNullOrEmpty(background)) return null;
+        if (background != Custom) return All.Contains(background) ? background : null;
+        if (!IsColor(from) || !IsColor(to)) return null;
+        return $"linear-gradient({Math.Clamp(angle ?? 135, 0, 360)}deg, {from}, {to})";
+    }
 }
 
 /// <summary>A fixed banner (image + optional link and title) that can be placed on any page.</summary>

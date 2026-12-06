@@ -124,6 +124,14 @@ public class CatalogService(AppDbContext db, ILogger<CatalogService> log)
                 return q.OrderByDescending(p =>
                         p.SalePrice != null && p.SalePrice < p.Price ? (p.Price - p.SalePrice.Value) * 100 / p.Price : 0L)
                     .ThenByDescending(p => p.Id);
+            case "popular":
+            {
+                // Best sellers: units sold in real orders, falling back to the newest items when nothing is sold yet.
+                OrderStatus[] real = [OrderStatus.Paid, OrderStatus.Processing, OrderStatus.Shipped, OrderStatus.Delivered];
+                return q.OrderByDescending(p =>
+                        db.OrderItems.Where(i => i.ProductId == p.Id && real.Contains(i.Order.Status)).Sum(i => (int?)i.Quantity) ?? 0)
+                    .ThenByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id);
+            }
             case "relevance" when tokens.Count > 0:
                 var full = string.Join(' ', tokens);
                 var prefix = Text.EscapeLike(tokens[0]) + "%";

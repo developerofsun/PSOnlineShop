@@ -36,11 +36,13 @@ export default function Recommendations({ limit = 5 }: { limit?: number }) {
     };
   }, [seeds, locale, limit, token]);
 
-  if (sections.length === 0) return null;
+  // Best sellers are a page block now (Pages → products block with sort "popular"), so the row is not repeated here.
+  const rows = sections.filter((s) => s.key !== 'popular');
+  if (rows.length === 0) return null;
 
   return (
     <div className="space-y-8">
-      {sections.map((s) => (
+      {rows.map((s) => (
         <section key={s.key}>
           <div className="section-title mb-4">
             <h2>{t(s.key)}</h2>

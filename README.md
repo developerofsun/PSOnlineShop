@@ -214,6 +214,27 @@ payment on the server before the order becomes Paid, and the callback endpoint i
 repeated callback (or a Refresh on the return page) does not book the order twice. Mellat's numeric
 `orderId` is derived from the order number (its 12 digits), so no extra column or mapping table is needed.
 
+## Image editing and image AI (admin)
+
+The admin image editor (product images, and ✎ on any file in the media library) covers crop to a fixed
+aspect, straightening, rotate/flip, brightness/contrast/saturation/hue, sharpen, vignette, padding,
+solid or gradient backdrops, quick presets, a draggable watermark and a before/after compare. It also
+has three background cut-out modes: colour flood fill (canvas only), an in-browser neural model
+(`@imgly/background-removal`, downloaded once) and the API's AI service.
+
+The AI service supports two providers, configured in **Admin → Settings → Image AI** (stored in the
+database; keys are write-only and `GET/PUT /api/admin/settings` skips every `ai.*` key):
+
+| Purpose | Settings | Environment fallback |
+|---|---|---|
+| Background cut-out | `ai.removebg.key` | `Ai__RemoveBg__ApiKey` |
+| Generative edit | `ai.openai.key`, `ai.openai.base_url` (default `https://api.openai.com/v1`), `ai.openai.model` (default `gpt-image-1`) | `Ai__OpenAi__ApiKey`, `Ai__OpenAi__BaseUrl`, `Ai__OpenAi__Model` |
+
+`GET/PUT /api/admin/media/ai` returns the status and writes the keys; `POST /api/admin/media/ai/remove-background`
+and `POST /api/admin/media/ai/edit` take a multipart image (plus `prompt`/`size` for edits) and return a
+PNG. Every request is validated and re-encoded with ImageSharp. Without keys the editor still works fully
+except for the two AI buttons.
+
 ## Upgrading an existing database
 
 The schema is managed by EF migrations, so updating the app no longer needs a database reset:

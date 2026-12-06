@@ -135,14 +135,16 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
 
         if (!node) return null;
         const bg = b.background ? BLOCK_BACKGROUNDS[b.background] : undefined;
+        // A gradient built in the admin arrives as ready CSS ("linear-gradient(135deg, #.., #..)"), not a preset name.
+        const custom = !bg && b.background ? b.background : null;
         const className = [
           deviceClass(b.device),
-          bg && `rounded-2xl p-3 sm:p-4 ${bg.surface} ${bg.heading}`,
+          (bg || custom) && `rounded-2xl p-3 sm:p-4 ${bg ? `${bg.surface} ${bg.heading}` : 'ring-1 ring-slate-900/5'}`,
         ]
           .filter(Boolean)
           .join(' ');
         return (
-          <div key={b.id} className={className || undefined}>
+          <div key={b.id} className={className || undefined} style={custom ? { background: custom } : undefined}>
             {node}
           </div>
         );

@@ -144,6 +144,17 @@ export type CategoryDetail = {
 
 export type Media = { id: number; url: string; originalName: string; contentType: string; size: number; createdAt: string };
 
+/** What the API's image-AI service reports; keys themselves never leave the server. */
+export type ImageAiStatus = {
+  enabled: boolean;
+  removeBgReady: boolean;
+  openAiReady: boolean;
+  hasRemoveBgKey: boolean;
+  hasOpenAiKey: boolean;
+  baseUrl: string;
+  model: string;
+};
+
 export const LANGS = [
   { code: 'fa', label: 'فارسی' },
   { code: 'en', label: 'English' },

@@ -1,7 +1,8 @@
-import { CopyOutlined, DeleteOutlined, InboxOutlined } from '@ant-design/icons';
+import { CopyOutlined, DeleteOutlined, EditOutlined, InboxOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Card, Pagination, Popconfirm, Space, Upload } from 'antd';
 import { useState } from 'react';
+import ImageEditorModal from '../components/ImageEditorModal';
 import { api } from '../lib/api';
 import { formatBytes } from '../lib/format';
 import type { Media, Paged } from '../lib/types';
@@ -10,6 +11,7 @@ export default function MediaPage() {
   const { message } = App.useApp();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<File[] | null>(null);
 
   const { data, isFetching } = useQuery({
     queryKey: ['media', page],
@@ -17,6 +19,20 @@ export default function MediaPage() {
   });
 
   const refresh = () => void qc.invalidateQueries({ queryKey: ['media'] });
+
+  /** Opens an already-uploaded file in the editor, so a picture can be re-cropped or re-cut without finding the original. */
+  async function editExisting(m: Media) {
+    try {
+      const res = await fetch(m.url, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('تصویر در دسترس نیست');
+      const blob = await res.blob();
+      const ext = (m.contentType.split('/')[1] || 'webp').replace('jpeg', 'jpg');
+      const name = `${m.originalName.replace(/\.[^.]+$/, '') || 'image'}.${ext}`;
+      setEditing([new File([blob], name, { type: blob.type || m.contentType })]);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : 'باز کردن تصویر ناموفق بود');
+    }
+  }
 
   return (
     <>
@@ -57,6 +73,7 @@ export default function MediaPage() {
                 {formatBytes(m.size)}
               </div>
               <Space size={4}>
+                <Button size="small" icon={<EditOutlined />} title="ویرایش تصویر" onClick={() => void editExisting(m)} />
                 <Button
                   size="small"
                   icon={<CopyOutlined />}
@@ -84,6 +101,16 @@ export default function MediaPage() {
           <Pagination style={{ marginTop: 16 }} current={page} pageSize={data.pageSize} total={data.total} onChange={setPage} showSizeChanger={false} />
         )}
       </Card>
+
+      <ImageEditorModal
+        files={editing}
+        onClose={() => setEditing(null)}
+        onDone={(urls) => {
+          setEditing(null);
+          refresh();
+          if (urls.length) message.success('نسخه ویرایش‌شده به کتابخانه اضافه شد');
+        }}
+      />
     </>
   );
 }

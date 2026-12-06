@@ -51,6 +51,11 @@ builder.Services.AddScoped<IAssistantBrain, RuleBasedAssistant>(); // swap for a
 // Product sync from the accounting system (Kyan), on a schedule and on demand from the admin panel.
 builder.Services.AddHttpClient<KyanClient>(c => c.Timeout = TimeSpan.FromMinutes(2));
 builder.Services.AddScoped<ProductSyncService>();
+
+// Image AI for the admin media editor (remove.bg cut-out + an OpenAI-compatible image edit model).
+// Keys live in the database (Admin → Settings → Image AI), configuration is the fallback.
+builder.Services.AddScoped<ImageAiSettingsStore>();
+builder.Services.AddHttpClient<ImageAiService>(c => c.Timeout = TimeSpan.FromMinutes(3));
 builder.Services.AddSingleton<ProductSyncRunner>();
 builder.Services.AddHostedService<ProductSyncBackgroundService>();
 
@@ -63,6 +68,12 @@ builder.Services.AddAuthorization(o =>
 
     o.AddPolicy(MediaPolicy.Name, p => p.RequireAssertion(ctx =>
         MediaPolicy.AnyOf.Any(k => ctx.User.HasClaim(Permissions.ClaimType, k))));
+
+    // The image AI status is readable by whoever edits media, and by whoever manages the site settings
+    // (that is where its keys live). Writing the keys still needs Permissions.SettingsManage.
+    o.AddPolicy(ImageAiPolicy.Name, p => p.RequireAssertion(ctx =>
+        MediaPolicy.AnyOf.Append(Permissions.SettingsManage)
+            .Any(k => ctx.User.HasClaim(Permissions.ClaimType, k))));
 });
 
 // Payment gateways. All of them are registered; the active one is chosen per request by

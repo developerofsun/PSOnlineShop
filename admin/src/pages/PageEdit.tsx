@@ -22,6 +22,13 @@ const BLOCK_TYPES = [
 ];
 const typeLabel = (t: string) => BLOCK_TYPES.find((b) => b.value === t)?.label ?? t;
 
+/** Blocks that render a slider/banner/text item need one picked; without it the block is saved but shown nowhere. */
+const TARGET_KEY: Record<string, string> = { slider: 'sliderId', banner: 'bannerId', text: 'textId' };
+const missingTarget = (b: BlockForm) => {
+  const key = TARGET_KEY[b.type];
+  return !!key && !b.config[key];
+};
+
 /** Where a block is shown; the storefront hides it with CSS, so both versions stay server-rendered. */
 const DEVICES = [
   { value: 'all', label: 'همه دستگاه‌ها' },
@@ -29,17 +36,21 @@ const DEVICES = [
   { value: 'mobile', label: 'فقط موبایل' },
 ];
 
-/** Background panel behind a block; the names match the presets the storefront paints. */
+/** Background panel behind a block; presets are painted by the storefront, "custom" is a gradient the admin builds. */
 const BACKGROUNDS = [
   { value: '', label: 'بدون پس‌زمینه' },
   { value: 'mint', label: 'گرادیان سبز روشن' },
   { value: 'green', label: 'گرادیان سبز' },
   { value: 'sand', label: 'گرادیان کرم' },
   { value: 'dark', label: 'گرادیان تیره' },
+  { value: 'custom', label: 'گرادیان دلخواه (انتخاب رنگ)' },
 ];
+
+const GRADIENT_DEFAULT = { backgroundFrom: '#e8f5e9', backgroundTo: '#b7e4c7', backgroundAngle: 135 };
 
 const SORTS = [
   { value: 'newest', label: 'جدیدترین' },
+  { value: 'popular', label: 'پرفروش‌ترین' },
   { value: 'discount', label: 'بیشترین تخفیف' },
   { value: 'price_asc', label: 'ارزان‌ترین' },
   { value: 'price_desc', label: 'گران‌ترین' },
@@ -118,6 +129,68 @@ export default function PageEditPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  /** Picking "custom" keeps the colours already chosen for the block, and fills in the defaults the first time. */
+  function chooseBackground(i: number, b: BlockForm, value: string) {
+    patchConfig(
+      i,
+      value === 'custom'
+        ? {
+            background: 'custom',
+            backgroundFrom: (b.config.backgroundFrom as string | undefined) ?? GRADIENT_DEFAULT.backgroundFrom,
+            backgroundTo: (b.config.backgroundTo as string | undefined) ?? GRADIENT_DEFAULT.backgroundTo,
+            backgroundAngle: (b.config.backgroundAngle as number | undefined) ?? GRADIENT_DEFAULT.backgroundAngle,
+          }
+        : { background: value || null },
+    );
+  }
+
+  /** Two colour stops + angle, so any gradient can be built without writing CSS. */
+  function renderGradient(b: BlockForm, i: number) {
+    const from = (b.config.backgroundFrom as string | undefined) ?? GRADIENT_DEFAULT.backgroundFrom;
+    const to = (b.config.backgroundTo as string | undefined) ?? GRADIENT_DEFAULT.backgroundTo;
+    const angle = (b.config.backgroundAngle as number | undefined) ?? GRADIENT_DEFAULT.backgroundAngle;
+    return (
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 8 }}>
+        <label style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 6 }}>
+          رنگ اول
+          <input
+            type="color"
+            value={from}
+            onChange={(e) => patchConfig(i, { backgroundFrom: e.target.value })}
+            style={{ width: 34, height: 26, padding: 0, border: '1px solid #d9d9d9', borderRadius: 6, background: 'none', cursor: 'pointer' }}
+          />
+        </label>
+        <label style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 6 }}>
+          رنگ دوم
+          <input
+            type="color"
+            value={to}
+            onChange={(e) => patchConfig(i, { backgroundTo: e.target.value })}
+            style={{ width: 34, height: 26, padding: 0, border: '1px solid #d9d9d9', borderRadius: 6, background: 'none', cursor: 'pointer' }}
+          />
+        </label>
+        <label style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 6 }}>
+          زاویه
+          <InputNumber
+            size="small"
+            min={0}
+            max={360}
+            style={{ width: 84 }}
+            value={angle}
+            onChange={(v) => patchConfig(i, { backgroundAngle: v ?? GRADIENT_DEFAULT.backgroundAngle })}
+          />
+        </label>
+        <span
+          title="پیش‌نمایش گرادیان"
+          style={{ flex: 1, minWidth: 80, height: 26, borderRadius: 8, border: '1px solid #e5e7eb', background: `linear-gradient(${angle}deg, ${from}, ${to})` }}
+        />
+        <Button size="small" onClick={() => patchConfig(i, GRADIENT_DEFAULT)}>
+          رنگ‌های پیش‌فرض
+        </Button>
+      </div>
+    );
   }
 
   const titleOf = (cfg: Record<string, unknown>, lang: string) => ((cfg.title as L10n | undefined) ?? {})[lang] ?? '';
@@ -253,6 +326,15 @@ export default function PageEditPage() {
                   }
                 >
                   {renderConfig(b, i)}
+                  {missingTarget(b) && (
+                    <Alert
+                      type="warning"
+                      showIcon
+                      style={{ marginTop: 8 }}
+                      message="مورد این بلوک انتخاب نشده است."
+                      description="ذخیره انجام می‌شود، ولی تا وقتی انتخاب نشود این بلوک در سایت نمایش داده نمی‌شود."
+                    />
+                  )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 }}>
                     <span style={{ fontSize: 12, color: '#666' }}>نمایش روی:</span>
                     <Select
@@ -268,9 +350,10 @@ export default function PageEditPage() {
                       style={{ width: 220 }}
                       value={(b.config.background as string | undefined) ?? ''}
                       options={BACKGROUNDS}
-                      onChange={(v) => patchConfig(i, { background: v || null })}
+                      onChange={(v) => chooseBackground(i, b, v)}
                     />
                   </div>
+                  {b.config.background === 'custom' && renderGradient(b, i)}
                 </Card>
               ))}
 

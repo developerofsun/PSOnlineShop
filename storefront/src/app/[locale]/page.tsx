@@ -12,7 +12,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
 
   // 1) A page marked "home" in the admin (blocks: sliders, banners, products...) wins.
-  const home = await apiGet<PublicPage>(`/api/content/home?lang=${locale}`);
+  // Not cached: a block added in the admin must show on the next reload, not up to 30 seconds later.
+  const home = await apiGet<PublicPage>(`/api/content/home?lang=${locale}`, 0);
   let blocks: BlockDto[] = home?.blocks ?? [];
 
   // 2) Otherwise build a sensible grocery home from the catalog itself.

@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Form, Input, InputNumber, Select, Switch } fr
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import ColorField from '../components/ColorField';
+import ImageAiSettingsCard from '../components/ImageAiSettingsCard';
 import ImageUpload from '../components/ImageUpload';
 import { useAuth } from '../lib/auth';
 import { toAscii } from '../lib/format';
@@ -730,7 +731,12 @@ export default function SettingsPage() {
         <Button type="primary" htmlType="submit" loading={saving}>
           ذخیره تنظیمات
         </Button>
+        <div style={{ height: 16 }} />
       </Form>
+
+      <div style={{ maxWidth: 680 }}>
+        <ImageAiSettingsCard canEdit={canEdit} />
+      </div>
     </>
   );
 }

@@ -55,9 +55,38 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   return (await res.json()) as T;
 }
 
+/** Same auth/error handling as request(), but for endpoints that answer with an image instead of JSON. */
+async function requestBlob(method: string, url: string, body?: unknown): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let payload: BodyInit | undefined;
+  if (body instanceof FormData) {
+    payload = body;
+  } else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    payload = JSON.stringify(body);
+  }
+
+  const res = await fetch(url, { method, headers, body: payload });
+
+  if (res.status === 401 && !url.includes('/auth/login')) {
+    clearToken();
+    window.location.href = '/login';
+    throw new ApiError('نشست شما منقضی شده است.', 401);
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(describeError(data, res.status), res.status);
+  }
+  return await res.blob();
+}
+
 export const api = {
   get: <T,>(url: string) => request<T>('GET', url),
   post: <T,>(url: string, body?: unknown) => request<T>('POST', url, body),
+  postBlob: (url: string, body?: unknown) => requestBlob('POST', url, body),
   put: <T,>(url: string, body?: unknown) => request<T>('PUT', url, body),
   del: <T = void,>(url: string) => request<T>('DELETE', url),
 };

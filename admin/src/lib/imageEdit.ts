@@ -15,22 +15,50 @@ export type Watermark = {
   tile: boolean;
 };
 
+/** What fills the area behind a cut-out subject. */
+export type BackdropKind = 'transparent' | 'solid' | 'gradient';
+
+export type CropAspect = 'original' | '1:1' | '4:5' | '3:4' | '16:9';
+
+export const CROP_RATIOS: Record<CropAspect, number | null> = {
+  original: null,
+  '1:1': 1,
+  '4:5': 4 / 5,
+  '3:4': 3 / 4,
+  '16:9': 16 / 9,
+};
+
 export type EditSettings = {
   removeBg: boolean;
-  /** color = fast flood fill for plain backdrops; ai = in-browser neural model for any background. */
-  bgMode: 'color' | 'ai';
+  /**
+   * color = fast flood fill for plain backdrops, local = in-browser neural model,
+   * server = the API's AI service (remove.bg). All three need a plain-ish background only in the first case.
+   */
+  bgMode: 'color' | 'local' | 'server';
   bgColor: [number, number, number];
   bgTolerance: number;
   bgFeather: number;
-  /** Fill transparent areas with this colour when set (null keeps transparency). */
-  fillColor: string | null;
+  /** Crop the frame to a fixed shape, centred, for uniform product grids. */
+  cropAspect: CropAspect;
   rotate: 0 | 90 | 180 | 270;
+  /** Extra rotation in degrees, for straightening a crooked photo. */
+  rotateFine: number;
   flipH: boolean;
+  flipV: boolean;
   brightness: number;
   contrast: number;
   saturation: number;
-  /** Output as a square with padding, useful for uniform product grids. */
-  square: boolean;
+  /** -180..180; shifts every colour around the wheel. */
+  hue: number;
+  /** 0..100 unsharp mask, brings back detail lost by resizing. */
+  sharpen: number;
+  /** 0..100 darkening towards the edges. */
+  vignette: number;
+  backdrop: BackdropKind;
+  backdropColor: string;
+  backdropColor2: string;
+  /** Margin around the photo as a percentage of its longest side (0..30). */
+  padding: number;
   maxSide: number;
   quality: number;
   watermark: Watermark;
@@ -42,13 +70,21 @@ export const defaultSettings = (): EditSettings => ({
   bgColor: [255, 255, 255],
   bgTolerance: 30,
   bgFeather: 1,
-  fillColor: null,
+  cropAspect: 'original',
   rotate: 0,
+  rotateFine: 0,
   flipH: false,
+  flipV: false,
   brightness: 100,
   contrast: 100,
   saturation: 100,
-  square: false,
+  hue: 0,
+  sharpen: 0,
+  vignette: 0,
+  backdrop: 'transparent',
+  backdropColor: '#ffffff',
+  backdropColor2: '#e8edf2',
+  padding: 0,
   maxSide: 1600,
   quality: 0.85,
   watermark: {
@@ -140,6 +176,45 @@ function cutBackground(canvas: HTMLCanvasElement, target: [number, number, numbe
   }
 }
 
+/** Unsharp mask: adds the difference between the image and a blurred copy, which is what makes small products crisp. */
+function sharpenCanvas(canvas: HTMLCanvasElement, amount: number) {
+  if (amount <= 0) return;
+  const { width: w, height: h } = canvas;
+  if (w * h > 12_000_000) return; // not worth freezing the tab on huge exports
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const original = ctx.getImageData(0, 0, w, h);
+  const blurCanvas = makeCanvas(w, h);
+  const bctx = blurCanvas.getContext('2d')!;
+  bctx.filter = 'blur(1.2px)';
+  bctx.drawImage(canvas, 0, 0);
+  const blurred = bctx.getImageData(0, 0, w, h).data;
+  const d = original.data;
+  const k = (amount / 100) * 1.6;
+  for (let i = 0; i < d.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const v = d[i + c] + (d[i + c] - blurred[i + c]) * k;
+      d[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  ctx.putImageData(original, 0, 0);
+}
+
+function applyVignette(ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) {
+  if (amount <= 0) return;
+  const g = ctx.createRadialGradient(
+    w / 2,
+    h / 2,
+    Math.min(w, h) * 0.3,
+    w / 2,
+    h / 2,
+    Math.max(w, h) * 0.72,
+  );
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(0,0,0,${(amount / 100) * 0.75})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+
 function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: number, wm: Watermark, logo: HTMLImageElement | null) {
   if (!wm.enabled) return;
   const drawOne = (cx: number, cy: number) => {
@@ -181,30 +256,64 @@ export function renderEdited(src: HTMLImageElement, s: EditSettings, logo: HTMLI
   const scale = Math.min(1, maxSide / Math.max(src.naturalWidth, src.naturalHeight));
   const sw = src.naturalWidth * scale;
   const sh = src.naturalHeight * scale;
-  const swap = s.rotate === 90 || s.rotate === 270;
 
-  const base = makeCanvas(swap ? sh : sw, swap ? sw : sh);
+  // 1. Draw the source with rotation, free-angle straightening, flips and colour adjustments.
+  const rad = ((s.rotate + s.rotateFine) * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(rad));
+  const sin = Math.abs(Math.sin(rad));
+  const base = makeCanvas(sw * cos + sh * sin, sw * sin + sh * cos);
   const bctx = base.getContext('2d', { willReadFrequently: true })!;
   bctx.save();
   bctx.translate(base.width / 2, base.height / 2);
-  bctx.rotate((s.rotate * Math.PI) / 180);
+  bctx.rotate(rad);
   if (s.flipH) bctx.scale(-1, 1);
-  bctx.filter = `brightness(${s.brightness}%) contrast(${s.contrast}%) saturate(${s.saturation}%)`;
+  if (s.flipV) bctx.scale(1, -1);
+  bctx.filter = `brightness(${s.brightness}%) contrast(${s.contrast}%) saturate(${s.saturation}%) hue-rotate(${s.hue}deg)`;
   bctx.drawImage(src, -sw / 2, -sh / 2, sw, sh);
   bctx.restore();
 
   if (s.removeBg) cutBackground(base, s.bgColor, s.bgTolerance, s.bgFeather);
+  if (s.sharpen > 0) sharpenCanvas(base, s.sharpen);
 
-  const side = Math.max(base.width, base.height);
-  const out = s.square ? makeCanvas(side, side) : makeCanvas(base.width, base.height);
+  // 2. Crop the frame to the chosen aspect, centred.
+  const ratio = CROP_RATIOS[s.cropAspect];
+  let cw = base.width;
+  let ch = base.height;
+  if (ratio) {
+    if (cw / ch > ratio) cw = Math.round(ch * ratio);
+    else ch = Math.round(cw / ratio);
+  }
+  const cropped = makeCanvas(cw, ch);
+  const cctx = cropped.getContext('2d')!;
+  cctx.drawImage(base, Math.round((base.width - cw) / 2), Math.round((base.height - ch) / 2), cw, ch, 0, 0, cw, ch);
+
+  // 3. Margin, backdrop and finishing touches.
+  const pad = Math.round((Math.max(cropped.width, cropped.height) * s.padding) / 100);
+  const out = makeCanvas(cropped.width + pad * 2, cropped.height + pad * 2);
   const octx = out.getContext('2d')!;
-  if (s.fillColor) {
-    octx.fillStyle = s.fillColor;
+  if (s.backdrop === 'solid') {
+    octx.fillStyle = s.backdropColor;
+    octx.fillRect(0, 0, out.width, out.height);
+  } else if (s.backdrop === 'gradient') {
+    const g = octx.createLinearGradient(0, 0, 0, out.height);
+    g.addColorStop(0, s.backdropColor);
+    g.addColorStop(1, s.backdropColor2);
+    octx.fillStyle = g;
     octx.fillRect(0, 0, out.width, out.height);
   }
-  octx.drawImage(base, (out.width - base.width) / 2, (out.height - base.height) / 2);
+  octx.drawImage(cropped, pad, pad);
+
+  applyVignette(octx, out.width, out.height, s.vignette);
   drawWatermark(octx, out.width, out.height, s.watermark, logo);
   return out;
+}
+
+/** The untouched photo at preview size, for the before/after comparison. */
+export function renderOriginal(src: HTMLImageElement, maxSide: number): HTMLCanvasElement {
+  const scale = Math.min(1, maxSide / Math.max(src.naturalWidth, src.naturalHeight));
+  const canvas = makeCanvas(src.naturalWidth * scale, src.naturalHeight * scale);
+  canvas.getContext('2d')!.drawImage(src, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 export function canvasToWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {

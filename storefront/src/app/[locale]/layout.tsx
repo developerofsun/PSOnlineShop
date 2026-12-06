@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     appleWebApp: { capable: true, title: siteTitle, statusBarStyle: 'default' },
     // /favicon.ico serves the icon uploaded in the admin settings, or the bundled one (see app/favicon.ico/route.ts).
     // The home-screen icon must be a real PNG file, so it points at the bundled one.
-    icons: { icon: '/favicon.ico', apple: '/icons/icon-192.png' },
+    icons: { icon: '/favicon.ico', apple: '/app-icons/192' },
   };
 }
 
