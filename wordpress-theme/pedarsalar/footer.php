@@ -41,6 +41,7 @@ $ps_products_url = ps_products_url();
 				<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#home"><?php ps_e( 'nav.home' ); ?></a></li>
 				<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#categories"><?php ps_e( 'nav.categories' ); ?></a></li>
 				<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#products"><?php ps_e( 'nav.products' ); ?></a></li>
+				<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#company"><?php ps_e( 'nav.company' ); ?></a></li>
 				<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#about"><?php ps_e( 'nav.about' ); ?></a></li>
 				<li><a href="<?php echo esc_url( $ps_store_url ); ?>" target="_blank" rel="noopener"><?php ps_e( 'nav.shop' ); ?></a></li>
 			</ul>
@@ -51,7 +52,7 @@ $ps_products_url = ps_products_url();
 			<ul class="footer-links">
 				<?php foreach ( $ps_categories as $ps_category ) : ?>
 					<li>
-						<a href="<?php echo esc_url( $ps_category['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $ps_category['label'] ); ?></a>
+						<a href="<?php echo esc_url( $ps_category['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $ps_category['name'] ); ?></a>
 					</li>
 				<?php endforeach; ?>
 				<li><a href="<?php echo esc_url( $ps_products_url ); ?>" target="_blank" rel="noopener"><?php ps_e( 'products.all' ); ?></a></li>

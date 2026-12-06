@@ -73,7 +73,7 @@ function ps_lang() {
 		}
 	}
 
-	$default = sanitize_key( (string) get_theme_mod( 'ps_default_lang', 'fa' ) );
+	$default = sanitize_key( (string) ps_option( 'default_lang', 'fa' ) );
 	if ( in_array( $default, $available, true ) ) {
 		return $lang = $default;
 	}
@@ -120,13 +120,23 @@ function ps_store_lang() {
  * @return string
  */
 function ps_t( $key ) {
-	static $all = null;
+	static $all      = null;
+	static $overrides = null;
 
 	if ( null === $all ) {
 		$all = pedarsalar_translations();
 	}
 
+	if ( null === $overrides ) {
+		$overrides = get_option( 'pedarsalar_texts', array() );
+		$overrides = is_array( $overrides ) ? $overrides : array();
+	}
+
 	$lang = ps_lang();
+
+	if ( isset( $overrides[ $lang ][ $key ] ) && '' !== trim( (string) $overrides[ $lang ][ $key ] ) ) {
+		return (string) $overrides[ $lang ][ $key ];
+	}
 
 	if ( isset( $all[ $lang ][ $key ] ) && '' !== $all[ $lang ][ $key ] ) {
 		return $all[ $lang ][ $key ];
@@ -175,6 +185,7 @@ function pedarsalar_translations() {
 			'site.name'        => 'پدرسالار',
 			'site.tagline'     => 'حس یک خرید خوب',
 			'site.description' => 'پدرسالار، سوپرمارکت آنلاین؛ میوه و سبزی تازه، خواروبار روزمره و ارسال سریع تا درِ خانه.',
+			'common.currency'  => 'تومان',
 
 			// Navigation.
 			'nav.menu'       => 'منو',
@@ -185,6 +196,7 @@ function pedarsalar_translations() {
 			'nav.steps'      => 'نحوه خرید',
 			'nav.about'      => 'درباره ما',
 			'nav.contact'    => 'تماس',
+			'nav.company'    => 'شرکت',
 			'nav.shop'       => 'ورود به فروشگاه',
 
 			// Accessibility.
@@ -240,6 +252,11 @@ function pedarsalar_translations() {
 			'products.sub'   => 'منتخبی از کالاهای پرفروش فروشگاه پدرسالار.',
 			'products.view'  => 'مشاهده در فروشگاه',
 			'products.all'   => 'مشاهده همه محصولات',
+			'products.discount' => 'تخفیف',
+			'products.inStock'  => 'موجود',
+			'products.outOfStock' => 'ناموجود',
+			'products.empty'    => 'در حال حاضر محصولی برای نمایش نیست؛ از فروشگاه دیدن کنید.',
+			'cat.count'      => '%s کالا',
 			'p.rice'         => 'برنج هزار دستان هندی',
 			'p.oil'          => 'روغن خوراکی هایلی',
 			'p.sugar'        => 'قند برمک',
@@ -259,12 +276,27 @@ function pedarsalar_translations() {
 			'why.cta'   => 'آشنایی با فروشگاه',
 
 			// Stats.
-			'stats.v1' => '۸',
-			'stats.l1' => 'دسته‌بندی اصلی',
-			'stats.v2' => '۷',
-			'stats.l2' => 'روز هفته پشتیبانی',
-			'stats.v3' => '۱۰۰٪',
-			'stats.l3' => 'ضمانت تازگی',
+			'stats.l1' => 'محصول فعال در فروشگاه',
+			'stats.l2' => 'دسته‌بندی',
+			'stats.l3' => 'کالای تخفیف‌دار',
+
+			// Company.
+			'company.eyebrow'      => 'معرفی شرکت',
+			'company.title'         => 'شرکت پدرسالار آریایی',
+			'company.lead'          => 'مجموعه‌ای فعال در حوزهٔ خرده‌فروشی و تأمین کالاهای مصرفی خانوار.',
+			'company.text'          => 'شرکت پدرسالار آریایی با هدف ساده‌کردن خرید روزانه شکل گرفته است؛ از تأمین و توزیع کالاهای مصرفی تا ادارهٔ فروشگاه آنلاین پدرسالار. تیم ما تلاش می‌کند کالاهای تازه و باکیفیت، با قیمت منصفانه و در کوتاه‌ترین زمان، به دست خانواده‌های ایرانی برسد.',
+			'company.li1'           => 'تأمین و توزیع کالاهای مصرفی روزمره',
+			'company.li2'           => 'ادارهٔ فروشگاه آنلاین پدرسالار در ps-mart.ir',
+			'company.li3'           => 'خدمات ارسال و تحویل تا درِ مشتری',
+			'company.cta'           => 'دیدن فروشگاه',
+			'company.more'          => 'مشاهدهٔ اطلاعات ثبتی',
+			'company.k.founded'     => 'سال تأسیس',
+			'company.k.registration' => 'شمارهٔ ثبت',
+			'company.k.nationalId'  => 'شناسهٔ ملی',
+			'company.k.activity'    => 'حوزهٔ فعالیت',
+			'company.k.hq'          => 'دفتر مرکزی',
+			'company.k.website'     => 'وب‌سایت',
+			'company.k.store'       => 'فروشگاه آنلاین',
 
 			// Steps.
 			'steps.title' => 'خرید در سه قدم',
@@ -315,6 +347,7 @@ function pedarsalar_translations() {
 			'site.name'        => 'Pedarsalar',
 			'site.tagline'     => 'The feeling of a good purchase',
 			'site.description' => 'Pedarsalar is an online supermarket with fresh produce, everyday groceries and fast delivery to your door.',
+			'common.currency'  => 'Toman',
 
 			'nav.menu'       => 'Menu',
 			'nav.home'       => 'Home',
@@ -324,6 +357,7 @@ function pedarsalar_translations() {
 			'nav.steps'      => 'How it works',
 			'nav.about'      => 'About us',
 			'nav.contact'    => 'Contact',
+			'nav.company'    => 'Company',
 			'nav.shop'       => 'Visit the store',
 
 			'a11y.skip'      => 'Skip to main content',
@@ -374,6 +408,11 @@ function pedarsalar_translations() {
 			'products.sub'   => "A selection of Pedarsalar's best-selling items.",
 			'products.view'  => 'View in store',
 			'products.all'   => 'See all products',
+			'products.discount' => 'off',
+			'products.inStock'  => 'In stock',
+			'products.outOfStock' => 'Out of stock',
+			'products.empty'    => 'No products to show right now — please visit the store.',
+			'cat.count'      => '%s products',
 			'p.rice'         => 'Hazar Dastan Indian Rice',
 			'p.oil'          => 'Haily Cooking Oil',
 			'p.sugar'        => 'Barmak Sugar',
@@ -391,12 +430,27 @@ function pedarsalar_translations() {
 			'why.4.d'   => 'The Pedarsalar team is with you at every step of your order.',
 			'why.cta'   => 'Explore the store',
 
-			'stats.v1' => '8',
-			'stats.l1' => 'Main categories',
-			'stats.v2' => '7',
-			'stats.l2' => 'Days a week support',
-			'stats.v3' => '100%',
-			'stats.l3' => 'Freshness guarantee',
+			'stats.l1' => 'Active products',
+			'stats.l2' => 'Categories',
+			'stats.l3' => 'Items on sale',
+
+			// Company.
+			'company.eyebrow'      => 'Our company',
+			'company.title'         => 'Pedarsalar Ariayi Co.',
+			'company.lead'          => 'A company working in retail and the supply of everyday consumer goods.',
+			'company.text'          => 'Pedarsalar Ariayi was founded on a simple idea: daily shopping should be easier. From sourcing and distributing everyday goods to running the Pedarsalar online store, we work to bring fresh, quality products to Iranian families at fair prices and in the shortest possible time.',
+			'company.li1'           => 'Sourcing and distributing everyday consumer goods',
+			'company.li2'           => 'Running the Pedarsalar online store at ps-mart.ir',
+			'company.li3'           => 'Delivery and fulfilment to the customer\'s door',
+			'company.cta'           => 'Explore the store',
+			'company.more'          => 'Registration details',
+			'company.k.founded'     => 'Founded',
+			'company.k.registration' => 'Registration no.',
+			'company.k.nationalId'  => 'National ID',
+			'company.k.activity'    => 'Field of activity',
+			'company.k.hq'          => 'Head office',
+			'company.k.website'     => 'Website',
+			'company.k.store'       => 'Online store',
 
 			'steps.title' => 'Shop in three steps',
 			'steps.sub'   => 'From picking to delivery, in just a few minutes.',
@@ -442,6 +496,7 @@ function pedarsalar_translations() {
 			'site.name'        => 'پەدەرسالار',
 			'site.tagline'     => 'هەستی کڕینێکی باش',
 			'site.description' => 'پەدەرسالار، سوپەرمارکێتێکی ئۆنلاین؛ میوە و سەوزەی تازە، پێداویستییەکانی ڕۆژانە و گواستنەوەی خێرا تا بەردەرگای ماڵ.',
+			'common.currency'  => 'تۆمان',
 
 			'nav.menu'       => 'مێنیو',
 			'nav.home'       => 'سەرەتا',
@@ -451,6 +506,7 @@ function pedarsalar_translations() {
 			'nav.steps'      => 'چۆنیەتی کڕین',
 			'nav.about'      => 'دەربارەی ئێمە',
 			'nav.contact'    => 'پەیوەندی',
+			'nav.company'    => 'کۆمپانیا',
 			'nav.shop'       => 'چوونەژوورەوەی فرۆشگا',
 
 			'a11y.skip'      => 'چوون بۆ ناوەڕۆکی سەرەکی',
@@ -501,6 +557,11 @@ function pedarsalar_translations() {
 			'products.sub'   => 'هەڵبژاردەیەک لە بەرهەمە بەفرۆشەکانی پەدەرسالار.',
 			'products.view'  => 'بینین لە فرۆشگا',
 			'products.all'   => 'بینینی هەموو بەرهەمەکان',
+			'products.discount' => 'داشکاندن',
+			'products.inStock'  => 'بەردەستە',
+			'products.outOfStock' => 'نەماوە',
+			'products.empty'    => 'ئێستا هیچ بەرهەمێک نییە — تکایە سەردانی فرۆشگا بکە.',
+			'cat.count'      => '%s بەرهەم',
 			'p.rice'         => 'برنجی هەزار دەستانی هیندی',
 			'p.oil'          => 'زەیتی خواردنی هایلی',
 			'p.sugar'        => 'شەکری بەرمەک',
@@ -518,12 +579,27 @@ function pedarsalar_translations() {
 			'why.4.d'   => 'تیمی پشتگیری پەدەرسالار لە هەموو هەنگاوەکانی کڕیندا لەگەڵتدایە.',
 			'why.cta'   => 'ناسینی فرۆشگا',
 
-			'stats.v1' => '٨',
-			'stats.l1' => 'پۆلی سەرەکی',
-			'stats.v2' => '٧',
-			'stats.l2' => 'ڕۆژ لە هەفتە پشتگیری',
-			'stats.v3' => '١٠٠٪',
-			'stats.l3' => 'دڵنیایی تازەیی',
+			'stats.l1' => 'بەرهەمی چالاک',
+			'stats.l2' => 'پۆل',
+			'stats.l3' => 'بەرهەمی داشکاندن',
+
+			// Company.
+			'company.eyebrow'      => 'ناساندنی کۆمپانیا',
+			'company.title'         => 'کۆمپانیای پەدەرسالاری ئاریایی',
+			'company.lead'          => 'کۆمپانیایەک لە بواری فرۆشتنی کاڵا و دابینکردنی پێداویستییەکانی ڕۆژانەی ماڵ.',
+			'company.text'          => 'کۆمپانیای پەدەرسالاری ئاریایی بە بیرۆکەیەکی سادە دامەزراوە: کڕینی ڕۆژانە دەبێت ئاسانتر بێت. لە دابینکردن و بڵاوکردنەوەی کاڵا ڕۆژانەکانەوە تا بەڕێوەبردنی فرۆشگای ئۆنلاینی پەدەرسالار، تیمەکەمان هەوڵ دەدات کاڵای تازە و بەکوالیتی بە نرخی گونجاو و لە کەمترین کاتدا بگاتە دەستی خێزانە ئێرانییەکان.',
+			'company.li1'           => 'دابینکردن و بڵاوکردنەوەی کاڵای ڕۆژانە',
+			'company.li2'           => 'بەڕێوەبردنی فرۆشگای ئۆنلاینی پەدەرسالار لە ps-mart.ir',
+			'company.li3'           => 'خزمەتگوزاری ناردن و گەیاندن تا بەردەرگای کڕیار',
+			'company.cta'           => 'بینینی فرۆشگا',
+			'company.more'          => 'زانیارییەکانی تۆمارکردن',
+			'company.k.founded'     => 'ساڵی دامەزراندن',
+			'company.k.registration' => 'ژمارەی تۆمار',
+			'company.k.nationalId'  => 'ناسنامەی نیشتمانی',
+			'company.k.activity'    => 'بواری چالاکی',
+			'company.k.hq'          => 'ئۆفیسی سەرەکی',
+			'company.k.website'     => 'وێبسایت',
+			'company.k.store'       => 'فرۆشگای ئۆنلاین',
 
 			'steps.title' => 'کڕین لە سێ هەنگاو',
 			'steps.sub'   => 'لە هەڵبژاردنەوە تا گەیاندن، تەنها چەند خولەک.',

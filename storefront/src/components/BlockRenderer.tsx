@@ -11,13 +11,13 @@ function CategoryTile({ c }: { c: CategoryItem }) {
   return (
     <Link
       href={`/products?categories=${encodeURIComponent(c.slug ?? '')}`}
-      className="group flex h-full flex-col items-center gap-2 rounded-xl p-2 text-center transition-colors hover:bg-slate-100"
+      className="group flex h-full flex-col items-center gap-2 rounded-xl p-2 text-center transition-colors hover:bg-white/70"
     >
       {c.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={c.imageUrl} alt="" loading="lazy" className="h-16 w-16 rounded-full bg-slate-100 object-cover sm:h-20 sm:w-20" />
+        <img src={c.imageUrl} alt="" loading="lazy" className="h-16 w-16 rounded-full bg-white object-cover sm:h-20 sm:w-20" />
       ) : (
-        <span className="grid h-16 w-16 place-items-center rounded-full bg-slate-100 font-display text-3xl text-brand-600 sm:h-20 sm:w-20" aria-hidden>
+        <span className="grid h-16 w-16 place-items-center rounded-full bg-white font-display text-3xl text-brand-600 sm:h-20 sm:w-20" aria-hidden>
           {(c.name ?? '?').trim().charAt(0)}
         </span>
       )}
@@ -67,7 +67,7 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
 
           case 'categories':
             node = (
-              <section>
+              <section className="rounded-2xl bg-gradient-to-br from-brand-50 via-accent-50 to-brand-100 p-3 ring-1 ring-brand-100/70 sm:p-4">
                 {b.data.title && (
                   <div className="section-title mb-3">
                     <h2>{b.data.title}</h2>

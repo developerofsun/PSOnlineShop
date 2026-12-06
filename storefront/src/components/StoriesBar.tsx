@@ -70,20 +70,20 @@ export default function StoriesBar({ groups }: { groups: StoryGroup[] }) {
                 <button
                   type="button"
                   onClick={() => setOpen(i)}
-                  className="group flex w-[76px] flex-col items-center gap-1.5"
+                  className="group flex w-[62px] flex-col items-center gap-1 sm:w-[70px]"
                 >
                   <span
-                    className={`grid h-[72px] w-[72px] place-items-center rounded-full p-[3px] transition-opacity group-hover:opacity-90 ${
+                    className={`grid h-[54px] w-[54px] place-items-center rounded-full p-[2px] transition-opacity group-hover:opacity-90 sm:h-[62px] sm:w-[62px] ${
                       isSeen ? 'stories-ring-seen' : 'stories-ring'
                     }`}
                   >
-                    <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-[3px] border-white bg-white">
+                    <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-2 border-white bg-white">
                       {g.coverUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={g.coverUrl} alt="" draggable={false} className="h-full w-full object-cover" />
                       ) : (
                         <span
-                          className={`grid h-full w-full place-items-center font-display text-2xl text-white ${FLAT[i % FLAT.length]}`}
+                          className={`grid h-full w-full place-items-center font-display text-xl text-white ${FLAT[i % FLAT.length]}`}
                           aria-hidden
                         >
                           {(g.title ?? '?').trim().charAt(0)}
@@ -91,7 +91,7 @@ export default function StoriesBar({ groups }: { groups: StoryGroup[] }) {
                       )}
                     </span>
                   </span>
-                  <span className="line-clamp-1 w-full text-center text-[11px] text-slate-700">{g.title}</span>
+                  <span className="line-clamp-1 w-full text-center text-[10px] text-slate-700 sm:text-[11px]">{g.title}</span>
                 </button>
               </li>
             );

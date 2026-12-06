@@ -7,11 +7,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PS_THEME_VERSION', '1.0.0' );
+define( 'PS_THEME_VERSION', '1.1.0' );
 
 require get_template_directory() . '/inc/i18n.php';
+require get_template_directory() . '/inc/api.php';
 require get_template_directory() . '/inc/helpers.php';
-require get_template_directory() . '/inc/customizer.php';
+require get_template_directory() . '/inc/settings.php';
 
 /**
  * Theme supports, menus and text domain.
@@ -44,6 +45,9 @@ function pedarsalar_setup() {
 	);
 }
 add_action( 'after_setup_theme', 'pedarsalar_setup' );
+
+// Fresh data when the theme is (re)activated.
+add_action( 'after_switch_theme', 'ps_cache_flush' );
 
 /**
  * Front-end assets.

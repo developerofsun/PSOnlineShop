@@ -60,6 +60,7 @@ $ps_current   = ps_lang();
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#home"><?php ps_e( 'nav.home' ); ?></a></li>
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#categories"><?php ps_e( 'nav.categories' ); ?></a></li>
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#products"><?php ps_e( 'nav.products' ); ?></a></li>
+					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#company"><?php ps_e( 'nav.company' ); ?></a></li>
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#why"><?php ps_e( 'nav.why' ); ?></a></li>
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#steps"><?php ps_e( 'nav.steps' ); ?></a></li>
 					<li><a href="<?php echo esc_url( home_url( '/' ) ); ?>#about"><?php ps_e( 'nav.about' ); ?></a></li>

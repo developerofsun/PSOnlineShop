@@ -1,6 +1,6 @@
 <?php
 /**
- * "Why Pedarsalar" section with the stats band.
+ * "Why Pedarsalar" section with live catalogue figures.
  *
  * @package Pedarsalar
  */
@@ -12,10 +12,11 @@ $ps_points = array(
 	array( 'icon' => 'headset', 'key' => '4' ),
 );
 
-$ps_stats = array(
-	array( 'v' => 'stats.v1', 'l' => 'stats.l1' ),
-	array( 'v' => 'stats.v2', 'l' => 'stats.l2' ),
-	array( 'v' => 'stats.v3', 'l' => 'stats.l3' ),
+$ps_figures = ps_catalog_stats();
+$ps_stats   = array(
+	array( 'value' => $ps_figures['products'], 'label' => 'stats.l1' ),
+	array( 'value' => $ps_figures['categories'], 'label' => 'stats.l2' ),
+	array( 'value' => $ps_figures['on_sale'], 'label' => 'stats.l3' ),
 );
 ?>
 <section class="section why" id="why">
@@ -38,13 +39,15 @@ $ps_stats = array(
 			<?php endforeach; ?>
 		</div>
 
-		<div class="stats reveal">
-			<?php foreach ( $ps_stats as $ps_stat ) : ?>
-				<div class="stat">
-					<span class="stat-value"><?php echo esc_html( ps_t( $ps_stat['v'] ) ); ?></span>
-					<span class="stat-label"><?php echo esc_html( ps_t( $ps_stat['l'] ) ); ?></span>
-				</div>
-			<?php endforeach; ?>
-		</div>
+		<?php if ( array_sum( array_column( $ps_stats, 'value' ) ) > 0 ) : ?>
+			<div class="stats reveal">
+				<?php foreach ( $ps_stats as $ps_stat ) : ?>
+					<div class="stat">
+						<span class="stat-value"><?php echo esc_html( ps_digits( number_format( (int) $ps_stat['value'] ) ) ); ?></span>
+						<span class="stat-label"><?php echo esc_html( ps_t( $ps_stat['label'] ) ); ?></span>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
 	</div>
 </section>

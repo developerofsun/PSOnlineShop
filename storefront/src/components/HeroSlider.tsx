@@ -128,7 +128,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
             type="button"
             aria-label={t('previous')}
             onClick={() => go(active - 1)}
-            className="absolute start-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 hover:bg-white sm:grid"
+            className="absolute start-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-sm hover:bg-white sm:h-10 sm:w-10"
           >
             <ChevronIcon className="h-5 w-5 ltr:rotate-180" />
           </button>
@@ -136,7 +136,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
             type="button"
             aria-label={t('next')}
             onClick={() => go(active + 1)}
-            className="absolute end-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 hover:bg-white sm:grid"
+            className="absolute end-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-sm hover:bg-white sm:h-10 sm:w-10"
           >
             <ChevronIcon className="h-5 w-5 rtl:rotate-180" />
           </button>

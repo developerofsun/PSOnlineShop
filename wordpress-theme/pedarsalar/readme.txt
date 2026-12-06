@@ -3,81 +3,95 @@ Contributors: pedarsalar
 Requires at least: 5.9
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Tags: one-column, custom-logo, custom-menu, translation-ready, rtl-language-support
 
-A trilingual landing page for the Pedarsalar online supermarket at ps-mart.ir.
+A trilingual landing page for شرکت پدرسالار آریایی and its online supermarket at ps-mart.ir.
 
 == Description ==
 
-A self-contained WordPress landing page for پدرسالار / Pedarsalar, the online
-supermarket at https://ps-mart.ir.
+A self-contained WordPress landing page for پدرسالار / Pedarsalar. It introduces
+the company (شرکت پدرسالار آریایی) and the online store, and links straight to the
+live shop.
 
-The page introduces the store and links straight to it:
+Categories and products are **not hard-coded**: they are read from the shop API
+and cached, so changes made in the shop appear on the landing page automatically.
+
+Sections:
 
 * Hero with the brand tagline and two calls to action
 * Trust strip: delivery, secure payment, freshness, support
-* Eight category cards linked to the real store categories
-* Four real products with links to their product pages
-* "Why Pedarsalar" band with three key figures
-* Three-step "how it works" section
-* About section with a product collage
-* Final call to action and a footer with store links, E-namad seal and language links
+* Category cards with live names, product counts and links
+* Today's picks: live products with price, old price, discount and stock
+* Company section: legal name, registration facts, address, contact and E-namad
+* "Why Pedarsalar" band with live catalogue figures
+* Three-step "how it works"
+* About the online store
+* Final call to action and footer
 
-Languages:
+Languages: فارسی (RTL, default), English (LTR) and کوردی Sorani (RTL). The language
+menu sits in the header and footer; the choice is stored in the `pedarsalar_lang`
+cookie and can also be forced with `?lang=fa`, `?lang=en` or `?lang=ku`.
 
-* فارسی — Persian, right-to-left (default)
-* English — left-to-right
-* کوردی — Kurdish Sorani, right-to-left
+No build step and no CDN: the Vazirmatn font is bundled and all icons are inline SVG.
 
-The language menu sits in the header and footer. The choice is remembered in the
-`pedarsalar_lang` cookie; you can also link directly with `?lang=fa`, `?lang=en`
-or `?lang=ku`. The page direction and `<html lang>` are set per language.
+== Live data from the shop ==
 
-No build step, no CDN, no external requests: the Vazirmatn font is bundled and
-the icons are inline SVG. Works on any WordPress 5.9+ install with PHP 7.4+.
+The theme calls these public endpoints on the Store URL:
+
+| Data            | Endpoint                                   |
+|-----------------|--------------------------------------------|
+| Categories      | `/api/catalog/categories?lang=fa|en`       |
+| Products        | `/api/catalog/products?pageSize=…&lang=…`  |
+| Filters/counts  | `/api/catalog/facets?lang=…`               |
+| Home blocks     | `/api/content/home?lang=…`                 |
+| Shop settings   | `/api/settings/public`                     |
+
+Behaviour:
+
+* Every response is cached for the "cache lifetime" set in the settings (default
+  600 seconds). After that the page fetches fresh data on the next view.
+* The last successful response is kept in the `pedarsalar_api_cache` option. If the
+  shop is temporarily unreachable, the landing page keeps showing that copy instead
+  of going blank.
+* Appearance → Pedarsalar → «دریافت هم‌اکنون از فروشگاه» clears the cache, so the next
+  page view shows the current catalogue immediately.
+* Persian and Kurdish open the Persian storefront (`/fa`); English opens `/en`.
 
 == Installation ==
 
-1. In WordPress go to Appearance → Themes → Add New → Upload Theme, choose
-   `pedarsalar-landing.zip`, install and activate it.
-2. The theme renders the landing page automatically as the site front page
-   (front-page.php). No page has to be created.
-3. Go to Appearance → Customize → Pedarsalar Settings and set:
-   * Store URL — defaults to https://ps-mart.ir
-   * Default language — Persian, English or Kurdish
-   * Hero image — leave empty to use the bundled banner
-   * Phone, email, address, Instagram, Telegram — optional; the footer contact
-     block only appears for the fields you fill in
+1. Appearance → Themes → Add New → Upload Theme, choose `pedarsalar-landing.zip`,
+   install and activate.
+2. The landing page is rendered automatically as the front page (`front-page.php`).
+3. Open **Appearance → Pedarsalar** (the top-level «پدرسالار» menu):
+   * عمومی و اتصال — store URL, cache lifetime, default language, hero image,
+     manual sync.
+   * متن‌ها — every string on the page, editable per language. Empty fields fall
+     back to the built-in copy.
+   * اطلاعات شرکت — legal name, founded year, registration number, national ID,
+     field of activity, address, phone, email, Instagram, Telegram, map link.
+     Empty fields are simply not printed.
 4. Optional: Appearance → Customize → Site Identity to upload your own logo.
-   The bundled Pedarsalar logo is used when no custom logo is set.
-5. Optional: Appearance → Menus to replace the default anchor menu. Assign a
-   menu to "Primary menu"; the footer menu location is also registered.
+5. Optional: Appearance → Menus to replace the default anchor menu.
 
-== Store links ==
+== Company details ==
 
-Every store URL is built from the Store URL setting:
+The company section and the footer contact block are driven by «اطلاعات شرکت».
+Until registration details are entered, the company card shows the website and
+store addresses instead of an empty panel.
 
-* Store home:        {store}/{fa|en}
-* Products:          {store}/{fa|en}/products
-* Deals:             {store}/{fa|en}/products?onSale=true
-* Category listing:  {store}/{fa|en}/products?categories={slug}
-* Product page:      {store}/{fa|en}/products/{slug}
-
-Persian and Kurdish open the Persian storefront (`/fa`); English opens `/en`.
-The storefront does not have a Kurdish interface yet, so Kurdish visitors are
-sent to the Persian store.
-
-The category and product lists live in `inc/helpers.php` — `ps_categories()`
-and `ps_products()`. Update the slugs there if the store's catalogue changes.
-The default E-namad link can be changed with the `pedarsalar_enamad_url` filter.
+The E-namad link defaults to the seal used on ps-mart.ir and can be changed with
+the `pedarsalar_enamad_url` filter.
 
 == Languages and copy ==
 
-All interface strings are in `inc/i18n.php`, one array per language. Edit the
-copy there; missing keys fall back to Persian. To add a language:
+Built-in copy lives in `inc/i18n.php`, one array per language; the settings screen
+writes overrides to the `pedarsalar_texts` option. Missing or cleared fields fall
+back to the built-in copy.
+
+To add a language:
 
 1. Add it to `pedarsalar_languages()` with its label, direction and locale.
 2. Add a matching array to `pedarsalar_translations()`.
@@ -87,15 +101,10 @@ native speaker should give it a final read before launch.
 
 == Customization ==
 
-* Brand colors and spacing are CSS variables at the top of
-  `assets/css/main.css` (`--green`, `--orange`, `--cream`, `--radius`, ...).
+* Brand colors and spacing are CSS variables at the top of `assets/css/main.css`.
 * Logo: Appearance → Site Identity, or replace `assets/images/logo.webp`.
-* Hero banner: the Customizer, or replace `assets/images/hero-banner.webp`.
-  The bundled banner is cropped to show the shopping cart; a custom image
-  should be roughly landscape (11:10 or wider).
+* Hero banner: the settings screen, or replace `assets/images/hero-banner.webp`.
 * The storefront mark used in the About badge is `assets/images/mark.webp`.
-* Contact and social details are optional Customizer fields; the footer block
-  stays hidden until you fill them in.
 
 == Accessibility ==
 
@@ -112,26 +121,36 @@ pedarsalar/
   front-page.php           Landing page composition
   index.php                Fallback for other pages
   screenshot.png           1200 × 900 theme screenshot
-  inc/i18n.php             fa / en / ku strings and language helpers
-  inc/helpers.php          Store URLs, categories, products, icons
-  inc/customizer.php       Store URL, language, hero image, contact fields
-  template-parts/          hero, trust, categories, products, why, steps,
-                           about, cta
+  inc/i18n.php             fa / en / ku strings, language helpers, text overrides
+  inc/api.php              Shop API client, cache, stale fallback, sync
+  inc/helpers.php          URLs, company details, prices, icons
+  inc/settings.php         Appearance → Pedarsalar settings screen
+  template-parts/          hero, trust, categories, products, company, why,
+                           steps, about, cta
   assets/css/main.css      All styles, RTL/LTR, responsive
   assets/js/main.js        Mobile menu, language menu, reveal on scroll
-  assets/images/           Logo, banner, mark, four product photos
+  assets/images/           Logo, banner, mark, fallback product photos
   assets/fonts/            Vazirmatn variable fonts + OFL licence
 
 == Credits ==
 
-* Vazirmatn by Saber Rastikerdar — SIL Open Font License 1.1.
-  Licence text: assets/fonts/OFL.txt.
+* Vazirmatn by Saber Rastikerdar — SIL Open Font License 1.1
+  (assets/fonts/OFL.txt).
 * Pedarsalar logo, hero banner and product photographs — © Pedarsalar.
 * All icons are inline SVG created for this theme.
 * Theme code — GNU General Public License v2 or later.
 
 == Changelog ==
 
+= 1.1.0 =
+* Categories, products, counts and product images now come from the shop API.
+* Added caching with a stale fallback and a manual "sync now" button.
+* Added the company section for شرکت پدرسالار آریایی with registration details.
+* Added Appearance → Pedarsalar: edit every text in fa/en/ku, company details,
+  store URL, cache lifetime, default language and hero image.
+* Product cards now show price, old price, discount and stock.
+* Category cards show live product counts.
+* Live figures in the "why" band (products, categories, items on sale).
+
 = 1.0.0 =
-* Initial release: trilingual landing page, live store links, Customizer
-  options, bundled brand assets and Vazirmatn font.
+* Initial release.

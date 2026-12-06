@@ -38,8 +38,10 @@ export default function CategoryCarousel({ children }: { children: ReactNode }) 
     el.scrollBy({ left: (rtl ? -1 : 1) * step * el.clientWidth * 0.8, behavior: 'smooth' });
   }
 
+  // Both arrows sit on the left and right edge, vertically centred on the row, and stay visible so the
+  // direction of the row is always obvious. The one with nothing left to scroll is dimmed instead of removed.
   const arrow =
-    'absolute top-6 z-10 hidden h-10 w-10 place-items-center rounded-full bg-white text-slate-700 ring-1 ring-slate-900/10 hover:text-brand-700 md:grid';
+    'absolute top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white text-slate-700 shadow-[0_1px_4px_rgba(15,23,42,.18)] ring-1 ring-slate-900/10 transition hover:text-brand-700 disabled:cursor-default disabled:opacity-30 sm:h-9 sm:w-9';
 
   return (
     <div className="relative">
@@ -50,16 +52,24 @@ export default function CategoryCarousel({ children }: { children: ReactNode }) 
       >
         {children}
       </ul>
-      {canPrev && (
-        <button type="button" onClick={() => scroll(-1)} aria-label={t('previous')} className={`${arrow} start-0`}>
-          <ChevronIcon className="h-5 w-5 ltr:rotate-180" />
-        </button>
-      )}
-      {canNext && (
-        <button type="button" onClick={() => scroll(1)} aria-label={t('next')} className={`${arrow} end-0`}>
-          <ChevronIcon className="h-5 w-5 rtl:rotate-180" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => scroll(-1)}
+        aria-label={t('previous')}
+        disabled={!canPrev}
+        className={`${arrow} start-0`}
+      >
+        <ChevronIcon className="h-5 w-5 ltr:rotate-180" />
+      </button>
+      <button
+        type="button"
+        onClick={() => scroll(1)}
+        aria-label={t('next')}
+        disabled={!canNext}
+        className={`${arrow} end-0`}
+      >
+        <ChevronIcon className="h-5 w-5 rtl:rotate-180" />
+      </button>
     </div>
   );
 }

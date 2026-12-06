@@ -5,7 +5,7 @@
  * @package Pedarsalar
  */
 
-$ps_products = ps_products();
+$ps_products = ps_products( 4 );
 $ps_store    = ps_store_url();
 ?>
 <section class="section about" id="about">
@@ -13,11 +13,19 @@ $ps_store    = ps_store_url();
 		<div class="about-visual reveal">
 			<span class="about-blob" aria-hidden="true"></span>
 			<div class="about-collage">
-				<?php foreach ( $ps_products as $ps_product ) : ?>
-					<a class="about-tile" href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener">
-						<img src="<?php echo esc_url( $ps_product['image'] ); ?>" alt="<?php echo esc_attr( $ps_product['name'] ); ?>" width="600" height="600" loading="lazy">
-					</a>
-				<?php endforeach; ?>
+				<?php if ( $ps_products ) : ?>
+					<?php foreach ( $ps_products as $ps_product ) : ?>
+						<a class="about-tile" href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener">
+							<img src="<?php echo esc_url( $ps_product['image'] ); ?>" alt="<?php echo esc_attr( $ps_product['name'] ); ?>" width="600" height="600" loading="lazy">
+						</a>
+					<?php endforeach; ?>
+				<?php else : ?>
+					<?php foreach ( array( 'product-rice.webp', 'product-oil.webp', 'product-sugar.webp', 'product-shampoo.webp' ) as $ps_fallback ) : ?>
+						<a class="about-tile" href="<?php echo esc_url( $ps_store ); ?>" target="_blank" rel="noopener">
+							<img src="<?php echo esc_url( ps_asset( 'images/' . $ps_fallback ) ); ?>" alt="" width="600" height="600" loading="lazy">
+						</a>
+					<?php endforeach; ?>
+				<?php endif; ?>
 			</div>
 			<div class="about-badge">
 				<img src="<?php echo esc_url( ps_asset( 'images/mark.webp' ) ); ?>" alt="" width="56" height="38" loading="lazy">

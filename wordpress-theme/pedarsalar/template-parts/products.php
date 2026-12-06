@@ -1,13 +1,12 @@
 <?php
 /**
- * Today's picks: four real products from the store.
+ * Today's picks: live products from the shop, with prices and discounts.
  *
  * @package Pedarsalar
  */
 
-$ps_products  = ps_products();
-$ps_all_url   = ps_products_url();
-$ps_deals_url = ps_deals_url();
+$ps_products = ps_products( 4 );
+$ps_all_url  = ps_products_url();
 ?>
 <section class="section products" id="products">
 	<div class="container">
@@ -23,24 +22,56 @@ $ps_deals_url = ps_deals_url();
 			</a>
 		</div>
 
-		<div class="product-grid">
-			<?php foreach ( $ps_products as $ps_index => $ps_product ) : ?>
-				<article class="product-card reveal" style="--i:<?php echo esc_attr( $ps_index ); ?>">
-					<a class="product-media" href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-						<img src="<?php echo esc_url( $ps_product['image'] ); ?>" alt="" width="600" height="600" loading="lazy">
-					</a>
-					<div class="product-body">
-						<span class="product-tag"><?php echo esc_html( $ps_product['tag'] ); ?></span>
-						<h3 class="product-name">
-							<a href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $ps_product['name'] ); ?></a>
-						</h3>
-						<a class="product-link" href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener">
-							<?php ps_e( 'products.view' ); ?>
-							<?php echo ps_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php if ( ! $ps_products ) : ?>
+			<p class="empty-state reveal"><?php ps_e( 'products.empty' ); ?></p>
+		<?php else : ?>
+			<div class="product-grid">
+				<?php foreach ( $ps_products as $ps_index => $ps_product ) : ?>
+					<article class="product-card reveal" style="--i:<?php echo esc_attr( $ps_index ); ?>">
+						<a class="product-media" href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+							<?php if ( $ps_product['image'] ) : ?>
+								<img src="<?php echo esc_url( $ps_product['image'] ); ?>" alt="" width="600" height="600" loading="lazy">
+							<?php else : ?>
+								<img src="<?php echo esc_url( ps_asset( 'images/mark.webp' ) ); ?>" alt="" width="240" height="160" loading="lazy" class="product-placeholder">
+							<?php endif; ?>
+
+							<?php if ( $ps_product['discount'] > 0 ) : ?>
+								<span class="product-badge product-badge--sale" aria-label="<?php echo esc_attr( ps_t( 'products.discount' ) ); ?>">
+									<?php echo esc_html( ps_digits( $ps_product['discount'] ) . '٪' ); ?>
+								</span>
+							<?php endif; ?>
+
+							<?php if ( $ps_product['stock'] <= 0 ) : ?>
+								<span class="product-badge product-badge--out"><?php ps_e( 'products.outOfStock' ); ?></span>
+							<?php endif; ?>
 						</a>
-					</div>
-				</article>
-			<?php endforeach; ?>
-		</div>
+
+						<div class="product-body">
+							<?php if ( '' !== $ps_product['tag'] ) : ?>
+								<span class="product-tag"><?php echo esc_html( $ps_product['tag'] ); ?></span>
+							<?php endif; ?>
+
+							<h3 class="product-name">
+								<a href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $ps_product['name'] ); ?></a>
+							</h3>
+
+							<p class="product-price">
+								<?php if ( $ps_product['sale'] > 0 ) : ?>
+									<span class="price"><?php echo esc_html( ps_price( $ps_product['sale'] ) ); ?></span>
+									<span class="price-old"><?php echo esc_html( ps_price( $ps_product['price'] ) ); ?></span>
+								<?php elseif ( $ps_product['price'] > 0 ) : ?>
+									<span class="price"><?php echo esc_html( ps_price( $ps_product['price'] ) ); ?></span>
+								<?php endif; ?>
+							</p>
+
+							<a class="product-link" href="<?php echo esc_url( $ps_product['url'] ); ?>" target="_blank" rel="noopener">
+								<?php ps_e( 'products.view' ); ?>
+								<?php echo ps_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							</a>
+						</div>
+					</article>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
 	</div>
 </section>

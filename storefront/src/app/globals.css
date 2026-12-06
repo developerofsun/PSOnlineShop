@@ -224,7 +224,7 @@
 
   /* Story circles (StoriesBar.tsx): a thin ring around the picture, grey once it has been seen. */
   .stories-track {
-    @apply flex gap-4 overflow-x-auto pb-1;
+    @apply flex gap-2 overflow-x-auto pb-1 sm:gap-2.5;
     scrollbar-width: none;
   }
   .stories-track::-webkit-scrollbar {

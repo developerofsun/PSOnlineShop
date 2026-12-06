@@ -1,6 +1,9 @@
 <?php
 /**
- * Store links, data and small rendering helpers.
+ * URLs, company details and small rendering helpers.
+ *
+ * Category and product data comes from the shop API (see inc/api.php);
+ * this file only builds links and formats what the templates print.
  *
  * @package Pedarsalar
  */
@@ -15,21 +18,6 @@ defined( 'ABSPATH' ) || exit;
  */
 function ps_asset( $path ) {
 	return get_template_directory_uri() . '/assets/' . ltrim( $path, '/' );
-}
-
-/**
- * Base URL of the storefront (ps-mart.ir).
- *
- * @return string
- */
-function ps_base_url() {
-	$url = trim( (string) get_theme_mod( 'ps_site_url', 'https://ps-mart.ir' ) );
-
-	if ( '' === $url ) {
-		$url = 'https://ps-mart.ir';
-	}
-
-	return untrailingslashit( $url );
 }
 
 /**
@@ -69,7 +57,7 @@ function ps_deals_url() {
 /**
  * A category listing URL.
  *
- * @param string $slug Category slug as used by the storefront.
+ * @param string $slug Category slug exactly as the shop returns it.
  * @return string
  */
 function ps_category_url( $slug ) {
@@ -79,7 +67,7 @@ function ps_category_url( $slug ) {
 /**
  * A product page URL.
  *
- * @param string $slug Product slug as used by the storefront.
+ * @param string $slug Product slug exactly as the shop returns it.
  * @return string
  */
 function ps_product_url( $slug ) {
@@ -87,83 +75,68 @@ function ps_product_url( $slug ) {
 }
 
 /**
- * Hero image URL: Customizer image or the bundled banner.
+ * Hero image: the one chosen in settings, or the bundled banner.
  *
  * @return string
  */
 function ps_hero_image_url() {
-	$url = trim( (string) get_theme_mod( 'ps_hero_image', '' ) );
+	$url = trim( (string) ps_option( 'hero_image', '' ) );
 
 	return $url ? $url : ps_asset( 'images/hero-banner.webp' );
 }
 
 /**
- * Categories shown on the landing page, linked to the real store.
+ * Company details, filled in under Appearance → Pedarsalar → اطلاعات شرکت.
  *
- * @return array<int, array<string, string>>
+ * @return array<string, string>
  */
-function ps_categories() {
-	$is_en = ( 'en' === ps_lang() );
+function ps_company() {
+	$saved = get_option( 'pedarsalar_company', array() );
 
-	$rows = array(
-		array( 'key' => 'groceries', 'icon' => 'basket', 'fa' => 'خوراکی-ها', 'en' => 'خوراکی-ها' ),
-		array( 'key' => 'fruit', 'icon' => 'apple', 'fa' => 'میوه-و-سبزیجات', 'en' => 'fruit-vegetables' ),
-		array( 'key' => 'sweets', 'icon' => 'candy', 'fa' => 'قند-شکر-و-شیرینی-جات', 'en' => 'sugarandsweets' ),
-		array( 'key' => 'cleaning', 'icon' => 'spray', 'fa' => 'شوینده', 'en' => 'شوینده' ),
-		array( 'key' => 'dairy', 'icon' => 'milk', 'fa' => 'لبنیات-و-تخم-مرغ', 'en' => 'dairy-eggs' ),
-		array( 'key' => 'bread', 'icon' => 'bread', 'fa' => 'نان-و-غلات', 'en' => 'bread-grains' ),
-		array( 'key' => 'protein', 'icon' => 'fish', 'fa' => 'پروتئین', 'en' => 'meat-poultry' ),
-		array( 'key' => 'drinks', 'icon' => 'bottle', 'fa' => 'نوشیدنی', 'en' => 'beverages' ),
+	return array(
+		'legal_name'      => (string) ( $saved['legal_name'] ?? ps_t( 'company.title' ) ),
+		'founded'         => (string) ( $saved['founded'] ?? '' ),
+		'registration_no' => (string) ( $saved['registration_no'] ?? '' ),
+		'national_id'     => (string) ( $saved['national_id'] ?? '' ),
+		'activity'        => (string) ( $saved['activity'] ?? '' ),
+		'address'         => (string) ( $saved['address'] ?? '' ),
+		'phone'           => (string) ( $saved['phone'] ?? '' ),
+		'email'           => (string) ( $saved['email'] ?? '' ),
+		'instagram'       => (string) ( $saved['instagram'] ?? '' ),
+		'telegram'        => (string) ( $saved['telegram'] ?? '' ),
+		'map_url'         => (string) ( $saved['map_url'] ?? '' ),
 	);
-
-	$categories = array();
-
-	foreach ( $rows as $row ) {
-		$categories[] = array(
-			'key'   => $row['key'],
-			'label' => ps_t( 'cat.' . $row['key'] ),
-			'icon'  => $row['icon'],
-			'url'   => ps_category_url( $is_en ? $row['en'] : $row['fa'] ),
-		);
-	}
-
-	return $categories;
 }
 
 /**
- * Featured products shown on the landing page.
+ * Company facts shown in the company section, in display order.
  *
  * @return array<int, array<string, string>>
  */
-function ps_products() {
-	$rows = array(
-		array( 'key' => 'rice', 'slug' => 'برنج-هزار-دستان-هندی', 'image' => 'product-rice.webp', 'cat' => 'bread' ),
-		array( 'key' => 'oil', 'slug' => 'روغن-خوراکی-هایلی', 'image' => 'product-oil.webp', 'cat' => 'groceries' ),
-		array( 'key' => 'sugar', 'slug' => 'قند-برمک', 'image' => 'product-sugar.webp', 'cat' => 'sweets' ),
-		array( 'key' => 'shampoo', 'slug' => 'شامپو-کلیر-ویژه-بانوان', 'image' => 'product-shampoo.webp', 'cat' => 'cleaning' ),
+function ps_company_facts() {
+	$company = ps_company();
+	$facts   = array(
+		array( 'key' => 'founded', 'label' => ps_t( 'company.k.founded' ), 'value' => ps_digits( $company['founded'] ) ),
+		array( 'key' => 'registration', 'label' => ps_t( 'company.k.registration' ), 'value' => ps_digits( $company['registration_no'] ) ),
+		array( 'key' => 'national_id', 'label' => ps_t( 'company.k.nationalId' ), 'value' => ps_digits( $company['national_id'] ) ),
+		array( 'key' => 'activity', 'label' => ps_t( 'company.k.activity' ), 'value' => $company['activity'] ),
 	);
 
-	$products = array();
-
-	foreach ( $rows as $row ) {
-		$products[] = array(
-			'key'    => $row['key'],
-			'name'   => ps_t( 'p.' . $row['key'] ),
-			'tag'    => ps_t( 'cat.' . $row['cat'] ),
-			'image'  => ps_asset( 'images/' . $row['image'] ),
-			'url'    => ps_product_url( $row['slug'] ),
-		);
-	}
-
-	return $products;
+	return array_filter(
+		$facts,
+		static function ( $fact ) {
+			return '' !== trim( (string) $fact['value'] );
+		}
+	);
 }
 
 /**
- * Social profiles that have been filled in the Customizer.
+ * Social profiles that have been filled in.
  *
  * @return array<int, array<string, string>>
  */
 function ps_social_links() {
+	$company  = ps_company();
 	$networks = array(
 		'instagram' => array(
 			'icon'  => 'instagram',
@@ -180,7 +153,7 @@ function ps_social_links() {
 	$links = array();
 
 	foreach ( $networks as $key => $network ) {
-		$value = trim( (string) get_theme_mod( 'ps_' . $key, '' ) );
+		$value = trim( $company[ $key ] );
 
 		if ( '' === $value ) {
 			continue;
@@ -201,40 +174,38 @@ function ps_social_links() {
 }
 
 /**
- * Contact rows that have been filled in the Customizer.
+ * Contact rows that have been filled in.
  *
  * @return array<int, array<string, string>>
  */
 function ps_contact_items() {
-	$items = array();
+	$company = ps_company();
+	$items   = array();
 
-	$phone = trim( (string) get_theme_mod( 'ps_phone', '' ) );
-	if ( '' !== $phone ) {
+	if ( '' !== trim( $company['phone'] ) ) {
 		$items[] = array(
 			'icon'  => 'phone',
 			'label' => ps_t( 'contact.phone' ),
-			'value' => $phone,
-			'url'   => 'tel:' . preg_replace( '/[^0-9+]/', '', $phone ),
+			'value' => ps_digits( $company['phone'] ),
+			'url'   => 'tel:' . preg_replace( '/[^0-9+]/', '', $company['phone'] ),
 		);
 	}
 
-	$email = trim( (string) get_theme_mod( 'ps_email', '' ) );
-	if ( '' !== $email ) {
+	if ( '' !== trim( $company['email'] ) ) {
 		$items[] = array(
 			'icon'  => 'mail',
 			'label' => ps_t( 'contact.email' ),
-			'value' => $email,
-			'url'   => 'mailto:' . $email,
+			'value' => $company['email'],
+			'url'   => 'mailto:' . $company['email'],
 		);
 	}
 
-	$address = trim( (string) get_theme_mod( 'ps_address', '' ) );
-	if ( '' !== $address ) {
+	if ( '' !== trim( $company['address'] ) ) {
 		$items[] = array(
 			'icon'  => 'pin',
 			'label' => ps_t( 'contact.address' ),
-			'value' => $address,
-			'url'   => '',
+			'value' => $company['address'],
+			'url'   => $company['map_url'],
 		);
 	}
 
@@ -242,18 +213,32 @@ function ps_contact_items() {
 }
 
 /**
- * Convert Latin digits to Persian digits for the Persian page.
+ * Format an amount the way the shop does: "۱٬۸۹۹٬۰۰۰ تومان".
+ *
+ * @param int $amount Amount in Toman.
+ * @return string
+ */
+function ps_price( $amount ) {
+	$formatted = number_format( (int) $amount, 0, '.', '٬' );
+
+	return ps_digits( $formatted ) . ' ' . ps_t( 'common.currency' );
+}
+
+/**
+ * Convert Latin digits to Persian digits on the Persian page.
  *
  * @param string $text Text to convert.
  * @return string
  */
 function ps_digits( $text ) {
+	$text = (string) $text;
+
 	if ( 'fa' !== ps_lang() ) {
 		return $text;
 	}
 
 	return strtr(
-		(string) $text,
+		$text,
 		array(
 			'0' => '۰',
 			'1' => '۱',
@@ -265,6 +250,7 @@ function ps_digits( $text ) {
 			'7' => '۷',
 			'8' => '۸',
 			'9' => '۹',
+			',' => '٬',
 		)
 	);
 }
@@ -326,6 +312,8 @@ function ps_icon( $name, $class = '' ) {
 		'pin'       => '<path d="M12 21s6.5-5.6 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/>',
 		'clock'     => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 		'box'       => '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+		'building'  => '<path d="M4 21V6l4-2 4 2 4-2 4 2v15H4Z"/><path d="M4 11h16M8 11v10M12 11v10M16 11v10"/>',
+		'tag'       => '<path d="M20 12 12.5 19.5a2 2 0 0 1-2.8 0L3.5 13a2 2 0 0 1 0-2.8L11 3h9v9Z"/><circle cx="15" cy="8" r="1.6"/>',
 	);
 
 	if ( ! isset( $paths[ $name ] ) ) {
