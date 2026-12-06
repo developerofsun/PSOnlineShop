@@ -370,8 +370,8 @@ public static class DbSeeder
             Blocks =
             [
                 new() { SortOrder = 0, Type = BlockTypes.Slider, ConfigJson = $"{{\"sliderId\":{slider.Id}}}" },
-                new() { SortOrder = 1, Type = BlockTypes.Categories, ConfigJson = "{\"title\":{\"fa\":\"دسته‌بندی‌ها\",\"en\":\"Shop by category\"}}" },
-                new() { SortOrder = 2, Type = BlockTypes.Products, ConfigJson = "{\"sort\":\"discount\",\"limit\":5,\"title\":{\"fa\":\"شگفت‌انگیزها\",\"en\":\"Best deals\"}}" },
+                new() { SortOrder = 1, Type = BlockTypes.Categories, ConfigJson = "{\"title\":{\"fa\":\"دسته‌بندی‌ها\",\"en\":\"Shop by category\"},\"background\":\"mint\"}" },
+                new() { SortOrder = 2, Type = BlockTypes.Products, ConfigJson = "{\"sort\":\"discount\",\"limit\":5,\"title\":{\"fa\":\"شگفت‌انگیزها\",\"en\":\"Best deals\"},\"background\":\"green\"}" },
                 new() { SortOrder = 3, Type = BlockTypes.Banner, ConfigJson = $"{{\"bannerId\":{banner.Id}}}" },
                 new() { SortOrder = 4, Type = BlockTypes.Products, ConfigJson = "{\"sort\":\"newest\",\"limit\":10,\"title\":{\"fa\":\"تازه‌ترین محصولات\",\"en\":\"New arrivals\"}}" }
             ]

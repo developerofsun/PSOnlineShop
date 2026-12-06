@@ -314,6 +314,11 @@ public class AdminPagesController(AppDbContext db) : ControllerBase
             var device = deviceNode.ValueKind == JsonValueKind.String ? deviceNode.GetString() : null;
             if (!Devices.IsValid(device)) return "تنظیم نمایش بلوک روی دستگاه نامعتبر است.";
         }
+        if (cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty("background", out var bgNode))
+        {
+            var bg = bgNode.ValueKind == JsonValueKind.String ? bgNode.GetString() : null;
+            if (bgNode.ValueKind != JsonValueKind.Null && !BlockBackgrounds.IsValid(bg)) return "پس‌زمینه بلوک نامعتبر است.";
+        }
         switch (b.Type)
         {
             case BlockTypes.Slider:

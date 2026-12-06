@@ -29,6 +29,15 @@ const DEVICES = [
   { value: 'mobile', label: 'فقط موبایل' },
 ];
 
+/** Background panel behind a block; the names match the presets the storefront paints. */
+const BACKGROUNDS = [
+  { value: '', label: 'بدون پس‌زمینه' },
+  { value: 'mint', label: 'گرادیان سبز روشن' },
+  { value: 'green', label: 'گرادیان سبز' },
+  { value: 'sand', label: 'گرادیان کرم' },
+  { value: 'dark', label: 'گرادیان تیره' },
+];
+
 const SORTS = [
   { value: 'newest', label: 'جدیدترین' },
   { value: 'discount', label: 'بیشترین تخفیف' },
@@ -244,7 +253,7 @@ export default function PageEditPage() {
                   }
                 >
                   {renderConfig(b, i)}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 }}>
                     <span style={{ fontSize: 12, color: '#666' }}>نمایش روی:</span>
                     <Select
                       size="small"
@@ -252,6 +261,14 @@ export default function PageEditPage() {
                       value={(b.config.device as string | undefined) ?? 'all'}
                       options={DEVICES}
                       onChange={(v) => patchConfig(i, { device: v })}
+                    />
+                    <span style={{ fontSize: 12, color: '#666' }}>پس‌زمینه:</span>
+                    <Select
+                      size="small"
+                      style={{ width: 220 }}
+                      value={(b.config.background as string | undefined) ?? ''}
+                      options={BACKGROUNDS}
+                      onChange={(v) => patchConfig(i, { background: v || null })}
                     />
                   </div>
                 </Card>

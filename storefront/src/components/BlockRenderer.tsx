@@ -30,6 +30,29 @@ function CategoryTile({ c }: { c: CategoryItem }) {
 const deviceClass = (device: BlockDto['device']) =>
   device === 'desktop' ? 'hidden md:block' : device === 'mobile' ? 'md:hidden' : '';
 
+/**
+ * Background panels a block can be given in the admin (Pages → block → background). Each entry paints the
+ * block's wrapper like a section on the home page; the dark ones turn the headings and links inside white.
+ */
+const BLOCK_BACKGROUNDS: Record<string, { surface: string; heading: string }> = {
+  mint: {
+    surface: 'bg-gradient-to-br from-brand-50 via-accent-50 to-brand-100 ring-1 ring-brand-100/70',
+    heading: '',
+  },
+  green: {
+    surface: 'bg-gradient-to-br from-brand-600 via-brand-700 to-brand-800 ring-1 ring-brand-900/20',
+    heading: '[&_h2]:text-white [&_a]:text-white',
+  },
+  sand: {
+    surface: 'bg-gradient-to-br from-accent-50 via-white to-brand-50 ring-1 ring-accent-100',
+    heading: '',
+  },
+  dark: {
+    surface: 'bg-gradient-to-br from-slate-800 to-slate-900 ring-1 ring-slate-900',
+    heading: '[&_h2]:text-white [&_a]:text-white',
+  },
+};
+
 /** Renders the blocks of a CMS page in order. Each block type maps to one section. */
 export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
   const t = useTranslations('home');
@@ -67,7 +90,7 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
 
           case 'categories':
             node = (
-              <section className="rounded-2xl bg-gradient-to-br from-brand-50 via-accent-50 to-brand-100 p-3 ring-1 ring-brand-100/70 sm:p-4">
+              <section>
                 {b.data.title && (
                   <div className="section-title mb-3">
                     <h2>{b.data.title}</h2>
@@ -97,24 +120,31 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
                   </Link>
                 </div>
                 <DealsCountdown dailyAt={b.data.dealDailyAt} />
-                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+                {/* Products scroll sideways like the shelves on the home page, instead of forming a tall grid. */}
+                <CategoryCarousel>
                   {b.data.items.map((p) => (
-                    <ProductCard key={p.id} product={p} />
+                    <li key={p.id} className="w-[47%] shrink-0 snap-start sm:w-[31%] lg:w-[19%]">
+                      <ProductCard product={p} />
+                    </li>
                   ))}
-                </div>
+                </CategoryCarousel>
               </section>
             );
             break;
         }
 
-        const className = deviceClass(b.device);
         if (!node) return null;
-        return className ? (
-          <div key={b.id} className={className}>
+        const bg = b.background ? BLOCK_BACKGROUNDS[b.background] : undefined;
+        const className = [
+          deviceClass(b.device),
+          bg && `rounded-2xl p-3 sm:p-4 ${bg.surface} ${bg.heading}`,
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return (
+          <div key={b.id} className={className || undefined}>
             {node}
           </div>
-        ) : (
-          <div key={b.id}>{node}</div>
         );
       })}
     </div>

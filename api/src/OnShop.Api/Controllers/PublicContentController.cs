@@ -157,11 +157,23 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
         foreach (var b in page.Blocks.Where(x => x.IsActive).OrderBy(x => x.SortOrder))
         {
             var data = await Resolve(b, lang);
-            if (data is not null) blocks.Add(new BlockDto(b.Id, b.Type, DeviceOf(b.ConfigJson), data));
+            if (data is not null) blocks.Add(new BlockDto(b.Id, b.Type, DeviceOf(b.ConfigJson), data, BackgroundOf(b.ConfigJson)));
         }
 
         return new PublicPage(page.Id, t.Title, t.Slug, t.SeoTitle, t.SeoDescription,
             page.Translations.ToDictionary(x => x.Lang, x => x.Slug), blocks);
+    }
+
+    /// <summary>The block's background panel; blocks saved before it existed (or with a bad value) have none.</summary>
+    private static string? BackgroundOf(string? configJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson);
+            var value = Str(doc.RootElement, "background");
+            return BlockBackgrounds.All.Contains(value) ? value : null;
+        }
+        catch (JsonException) { return null; }
     }
 
     /// <summary>The block's device setting; blocks saved before it existed (or with a bad value) show everywhere.</summary>

@@ -1,5 +1,5 @@
 // Server-side fetch helper (server components only). Talks straight to the .NET API.
-const API_URL = process.env.API_URL ?? 'http://localhost:5080';
+export const API_URL = process.env.API_URL ?? 'http://localhost:5080';
 
 export async function apiGet<T>(path: string, revalidate = 30): Promise<T | null> {
   try {

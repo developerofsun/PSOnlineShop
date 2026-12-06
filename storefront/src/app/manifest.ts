@@ -22,10 +22,11 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     display: 'standalone',
     background_color: '#fefdfb',
     theme_color: '#28a745',
+    // The installed app's icon. These point straight at the bundled PNGs: an icon that answers with a
+    // redirect (/favicon.ico) is skipped by the installer, which then draws its own letter monogram instead.
     icons: [
-      // Uploaded in the admin (site.favicon_url) or the bundled icon; see app/favicon.ico/route.ts.
-      { src: '/favicon.ico', sizes: '192x192', type: 'image/png' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };

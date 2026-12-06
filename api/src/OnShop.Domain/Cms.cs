@@ -51,6 +51,16 @@ public static class Devices
     public static bool IsValid(string? value) => value is not null && AllValues.Contains(value);
 }
 
+/// <summary>
+/// The optional background panel of a page block, picked in the admin. The names are the presets the
+/// storefront knows; empty (or anything unknown) renders the block without a panel.
+/// </summary>
+public static class BlockBackgrounds
+{
+    public static readonly string[] All = ["mint", "green", "sand", "dark"];
+    public static bool IsValid(string? value) => value is null || value.Length == 0 || All.Contains(value);
+}
+
 /// <summary>A fixed banner (image + optional link and title) that can be placed on any page.</summary>
 public class Banner : Entity
 {

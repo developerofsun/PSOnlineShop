@@ -6,6 +6,7 @@ import { apiFetch, useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { useFavorites } from '@/lib/favorites';
 import type { RecommendationSection } from '@/lib/types';
+import CategoryCarousel from './CategoryCarousel';
 import ProductCard from './ProductCard';
 
 /**
@@ -44,11 +45,14 @@ export default function Recommendations({ limit = 5 }: { limit?: number }) {
           <div className="section-title mb-4">
             <h2>{t(s.key)}</h2>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {/* Sideways shelf with the same arrows as the product blocks, not a fixed grid. */}
+          <CategoryCarousel>
             {s.items.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <li key={p.id} className="w-[47%] shrink-0 snap-start sm:w-[31%] lg:w-[19%]">
+                <ProductCard product={p} />
+              </li>
             ))}
-          </div>
+          </CategoryCarousel>
         </section>
       ))}
     </div>

@@ -82,8 +82,16 @@ export type SlideDto = {
   style?: SlideStyle | null;
 };
 
-/** Every block can be limited to desktop or mobile screens (Settings → page blocks). */
-type BlockBase = { id: number; device?: 'all' | 'desktop' | 'mobile' };
+/**
+ * Every block can be limited to desktop or mobile screens, and can be given a background panel
+ * (Pages → block → background in the admin).
+ */
+type BlockBase = {
+  id: number;
+  device?: 'all' | 'desktop' | 'mobile';
+  /** "mint" | "green" | "sand" | "dark"; missing means no panel. */
+  background?: string | null;
+};
 
 export type BlockDto = BlockBase &
   (
