@@ -53,10 +53,23 @@ export default async function ProductsPage({
     apiGet<Facets>(`/api/catalog/facets?${qs}`, 15),
   ]);
 
+  // Links in the header and footer only change the query string (same /products route). ShopView keeps its
+  // filter state in React, so without a new render key a click on another category would leave the old
+  // filters, chips and results on screen. The key makes every server-side filter change a fresh view.
+  const viewKey = [
+    filters.q,
+    filters.categories.join(','),
+    filters.minPrice,
+    filters.maxPrice,
+    filters.inStock ? '1' : '',
+    filters.onSale ? '1' : '',
+    filters.sort,
+  ].join('|');
+
   return (
     <div className="space-y-4">
       <h1 className="font-display text-3xl text-brand-800">{t('title')}</h1>
-      <ShopView initialFilters={filters} initialResult={result} initialFacets={facets} />
+      <ShopView key={viewKey} initialFilters={filters} initialResult={result} initialFacets={facets} />
     </div>
   );
 }

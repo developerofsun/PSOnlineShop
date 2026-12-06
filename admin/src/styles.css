@@ -154,9 +154,11 @@ body {
   padding: 8px;
   margin-bottom: 10px;
   background: #fff;
+  cursor: pointer;
 }
 .fd-col.is-current {
   border-color: #1d4ed8;
+  background: #fafbff;
 }
 .fd-col-head {
   display: flex;
@@ -215,6 +217,21 @@ body {
 .fd-preview-el.is-selected {
   border-color: #60a5fa;
   background: rgba(96, 165, 250, 0.12);
+}
+.fd-preview-empty {
+  width: 100%;
+  font-size: 11px;
+  line-height: 1.7;
+  font-family: inherit;
+  border: 1px dashed;
+  border-radius: 6px;
+  padding: 10px 8px;
+  text-align: center;
+  background: transparent;
+  cursor: pointer;
+}
+.fd-preview-empty:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 .fd-preview-input {
   flex: 1;

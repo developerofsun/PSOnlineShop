@@ -242,6 +242,8 @@ export default function FooterDesignerPage() {
   const [saving, setSaving] = useState(false);
   const [lang, setLang] = useState('fa');
   const [selected, setSelected] = useState<{ col: number; el: number } | null>(null);
+  // The column that receives new elements. An empty column has no element to select, so it needs its own target.
+  const [targetCol, setTargetCol] = useState<number | null>(null);
   const isFirst = useRef(true);
 
   // Storefront pages plus the built-in routes, offered as link targets in the element settings.
@@ -272,6 +274,7 @@ export default function FooterDesignerPage() {
     if (isFirst.current) {
       isFirst.current = false;
       setSelected({ col: 0, el: 0 });
+      setTargetCol(0);
     }
   }, [data]);
 
@@ -396,17 +399,23 @@ export default function FooterDesignerPage() {
         {/* ---------- left: add elements, columns ---------- */}
         <Card size="small" title="افزودن المان" className="fd-panel">
           <p className="fd-hint">
-            یک ستون را از پیش‌نمایش انتخاب کنید، سپس المان مورد نظر را اضافه کنید. المان‌ها به ترتیب اضافه شدن، زیر هم قرار می‌گیرند.
+            یک ستون را از فهرست «ستون‌ها» یا پیش‌نمایش انتخاب کنید، سپس المان مورد نظر را اضافه کنید.
+            {targetCol !== null && (
+              <>
+                {' '}المان‌ها به <b>ستون {targetCol + 1}</b> اضافه می‌شوند.
+              </>
+            )}{' '}
+            المان‌ها به ترتیب اضافه شدن، زیر هم قرار می‌گیرند.
           </p>
           <div className="fd-palette">
             {ELEMENT_TYPES.map((t) => (
               <Tooltip title={t.hint} key={t.type}>
                 <Button
                   className="fd-palette-btn"
-                  disabled={!selected}
+                  disabled={targetCol === null || !model.columns[targetCol]}
                   onClick={() => {
-                    if (!selected || !model) return;
-                    const col = selected.col;
+                    if (targetCol === null || !model.columns[targetCol]) return;
+                    const col = targetCol;
                     updateColumn(col, (c) => c.elements.push(newElement(t.type)));
                     setSelected({ col, el: (model.columns[col]?.elements.length ?? 0) });
                   }}
@@ -426,7 +435,10 @@ export default function FooterDesignerPage() {
             disabled={model.columns.length >= 6}
             onClick={() => {
               const width = model.columns.length ? model.columns[0].width * 0.75 : 0.3;
+              const nextIndex = model.columns.length;
               update((m) => m.columns.push({ width: Math.max(0.1, Math.min(1, width)), elements: [] }));
+              setTargetCol(nextIndex);
+              setSelected(null);
             }}
           >
             افزودن ستون
@@ -449,9 +461,12 @@ export default function FooterDesignerPage() {
           }
         >
           {model.columns.map((col, ci) => (
-            <div key={ci} className={`fd-col ${active?.col === ci ? 'is-current' : ''}`}>
+            <div key={ci} className={`fd-col ${targetCol === ci ? 'is-current' : ''}`} onClick={() => setTargetCol(ci)}>
               <div className="fd-col-head">
-                <span className="fd-col-title">ستون {ci + 1}</span>
+                <span className="fd-col-title">
+                  ستون {ci + 1}
+                  {targetCol === ci && <Tag color="blue" style={{ marginInlineStart: 6 }}>مقصد افزودن</Tag>}
+                </span>
                 <Space size={2}>
                   <Button
                     size="small"
@@ -483,6 +498,7 @@ export default function FooterDesignerPage() {
                     onConfirm={() => {
                       update((m) => m.columns.splice(ci, 1));
                       setSelected(null);
+                      setTargetCol(null);
                     }}
                   >
                     <Button size="small" type="text" danger icon={<DeleteOutlined />} disabled={model.columns.length === 1} />
@@ -496,7 +512,10 @@ export default function FooterDesignerPage() {
                 <div
                   key={ei}
                   className={`fd-el ${active?.col === ci && active?.el === ei ? 'is-current' : ''}`}
-                  onClick={() => setSelected({ col: ci, el: ei })}
+                  onClick={() => {
+                    setTargetCol(ci);
+                    setSelected({ col: ci, el: ei });
+                  }}
                 >
                   <span className="fd-el-label">
                     {ELEMENT_TYPES.find((t) => t.type === el.type)?.label}
@@ -557,8 +576,12 @@ export default function FooterDesignerPage() {
                     pageChoices={pageChoices}
                     pagesLoading={pagesLoading}
                   />
+                ) : targetCol !== null ? (
+                  <p className="fd-hint">
+                    ستون {targetCol + 1} انتخاب شده است — از «افزودن المان» یکی از المان‌ها را به آن اضافه کنید.
+                  </p>
                 ) : (
-                  <p className="fd-hint">از پیش‌نمایش یا فهرست ستون‌ها یک المان را انتخاب کنید.</p>
+                  <p className="fd-hint">از پیش‌نمایش یا فهرست ستون‌ها یک المان یا ستون را انتخاب کنید.</p>
                 ),
               },
               {
@@ -577,7 +600,19 @@ export default function FooterDesignerPage() {
       </div>
 
       <Card size="small" title="پیش‌نمایش زنده" className="fd-preview-card" style={{ marginTop: 16 }}>
-        <FooterPreview model={model} lang={lang} onSelect={(c, e) => setSelected({ col: c, el: e })} selected={active} />
+        <FooterPreview
+          model={model}
+          lang={lang}
+          onSelect={(c, e) => {
+            setTargetCol(c);
+            setSelected({ col: c, el: e });
+          }}
+          onSelectColumn={(c) => {
+            setTargetCol(c);
+            setSelected(null);
+          }}
+          selected={active}
+        />
       </Card>
     </div>
   );
@@ -1136,11 +1171,13 @@ function FooterPreview({
   lang,
   selected,
   onSelect,
+  onSelectColumn,
 }: {
   model: FooterLayout;
   lang: string;
   selected: { col: number; el: number } | null;
   onSelect: (col: number, el: number) => void;
+  onSelectColumn: (col: number) => void;
 }) {
   // Loop protection for the newsletter mock input
   const noop = useMemo(() => (e: React.FormEvent) => e.preventDefault(), []);
@@ -1293,9 +1330,14 @@ function FooterPreview({
           <div key={ci} style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
             {c.elements.map((el, ei) => renderElement(el, ci, ei))}
             {c.elements.length === 0 && (
-              <span style={{ fontSize: 11, color: muted, border: `1px dashed ${muted}`, borderRadius: 6, padding: '10px 8px', textAlign: 'center' }}>
-                ستون خالی
-              </span>
+              <button
+                type="button"
+                className="fd-preview-empty"
+                style={{ color: muted, borderColor: muted }}
+                onClick={() => onSelectColumn(ci)}
+              >
+                ستون خالی — برای افزودن المان انتخاب کنید
+              </button>
             )}
           </div>
         ))}
