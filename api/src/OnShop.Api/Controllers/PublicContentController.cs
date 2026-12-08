@@ -62,8 +62,9 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
 
         string? ColorOf(string json) =>
             Localized.Parse(json).TryGetValue(l, out var c) && !string.IsNullOrWhiteSpace(c) ? c : null;
-        string? Href(string? link) => string.IsNullOrWhiteSpace(link) ? null
-            : link.StartsWith('/') ? $"/{l}{link}" : link;
+        // Site-relative links stay locale-neutral: the storefront's next-intl Link prefixes the active locale.
+        // Prefixing it here as well produced /fa/fa/... addresses.
+        string? Href(string? link) => string.IsNullOrWhiteSpace(link) ? null : link.Trim();
 
         var columns = new List<FooterColumnDto>();
         foreach (var c in f.Columns.OrderBy(c => c.SortOrder))
@@ -78,20 +79,20 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
                     case FooterElementTypes.Heading:
                     case FooterElementTypes.Text:
                         // heading/text store { "text": {"fa": ".."} } (blocks use "title", hence Title() elsewhere)
-                        elements.Add(new { type = e.Type, text = Localized.Pick(cfg.TryGetProperty("text", out var textNode) ? textNode.GetRawText() : null, l), size = Size(cfg) });
+                        elements.Add(new { type = e.Type, text = Localized.Pick(cfg.TryGetProperty("text", out var textNode) ? textNode.GetRawText() : null, l), size = Size(cfg), align = Str(cfg, "align") });
                         break;
                     case FooterElementTypes.Links:
                         elements.Add(new
                         {
                             type = e.Type,
-                            items = ListOf(cfg, l).Select(i => new { text = i.text, href = Href(i.link) }).ToList(), size = Size(cfg),
+                            items = ListOf(cfg, l).Select(i => new { text = i.text, href = Href(i.link) }).ToList(), size = Size(cfg), align = Str(cfg, "align"),
                         });
                         break;
                     case FooterElementTypes.Contact:
                         elements.Add(new
                         {
                             type = e.Type,
-                            items = ListOf(cfg, l).Select(i => new { icon = i.icon ?? "phone", text = i.text, href = Href(i.link) }).ToList(), size = Size(cfg),
+                            items = ListOf(cfg, l).Select(i => new { icon = i.icon ?? "phone", text = i.text, href = Href(i.link) }).ToList(), size = Size(cfg), align = Str(cfg, "align"),
                         });
                         break;
                     case FooterElementTypes.Logo:
@@ -110,7 +111,7 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
                         break;
                     case FooterElementTypes.Newsletter:
                     case FooterElementTypes.Socials:
-                        elements.Add(new { type = e.Type, size = Size(cfg) });
+                        elements.Add(new { type = e.Type, size = Size(cfg), align = Str(cfg, "align") });
                         break;
                 }
             }

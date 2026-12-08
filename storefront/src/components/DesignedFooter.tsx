@@ -8,21 +8,24 @@ type Item = { text?: string | null; href?: string | null; icon?: string };
 type Size = 'sm' | 'md' | 'lg' | 'xl';
 type Align = 'start' | 'center' | 'end' | null;
 type Element =
-  | { type: 'heading'; text?: string | null; size?: Size }
-  | { type: 'text'; text?: string | null; size?: Size }
-  | { type: 'links'; items: Item[]; size?: Size }
-  | { type: 'contact'; items: Item[]; size?: Size }
+  | { type: 'heading'; text?: string | null; size?: Size; align?: Align }
+  | { type: 'text'; text?: string | null; size?: Size; align?: Align }
+  | { type: 'links'; items: Item[]; size?: Size; align?: Align }
+  | { type: 'contact'; items: Item[]; size?: Size; align?: Align }
   | { type: 'logo'; logo: boolean; text: boolean; size?: Size; align?: Align }
   | { type: 'image'; imageUrl?: string | null; size?: Size; align?: Align }
   | { type: 'html'; html?: string | null; size?: Size; align?: Align }
-  | { type: 'newsletter'; size?: Size }
-  | { type: 'socials'; size?: Size };
+  | { type: 'newsletter'; size?: Size; align?: Align }
+  | { type: 'socials'; size?: Size; align?: Align };
 
 /** Size presets chosen per element in the designer; md is the original look. Mirrored by the admin preview. */
 const SCALE: Record<Size, number> = { sm: 0.85, md: 1, lg: 1.25, xl: 1.5 };
 const BASE = { heading: 16, text: 14, link: 14, contactIcon: 16, logoH: 48, logoW: 180, logoText: 24, social: 36, socialIcon: 16, imageH: 64 };
 const px = (base: number, size?: Size) => `${Math.round(base * SCALE[size ?? 'md'])}px`;
 const alignItems = (align?: Align) => (align === 'center' ? 'center' : align === 'end' ? 'flex-end' : 'flex-start');
+/** text-align keywords are logical, so start/end follow the page direction (rtl for Persian). */
+const textAlign = (align?: Align): 'start' | 'center' | 'end' | undefined =>
+  align === 'center' || align === 'end' || align === 'start' ? align : undefined;
 
 export type PublicFooter = {
   theme: string;
@@ -92,19 +95,19 @@ export default async function DesignedFooter({
     switch (el.type) {
       case 'heading':
         return (
-          <h3 key={key} className="font-semibold" style={{ color: heading, fontSize: px(BASE.heading, el.size) }}>
+          <h3 key={key} className="font-semibold" style={{ color: heading, fontSize: px(BASE.heading, el.size), textAlign: textAlign(el.align) }}>
             {el.text}
           </h3>
         );
       case 'text':
         return (
-          <p key={key} className="whitespace-pre-line leading-7" style={{ color: muted, fontSize: px(BASE.text, el.size) }}>
+          <p key={key} className="whitespace-pre-line leading-7" style={{ color: muted, fontSize: px(BASE.text, el.size), textAlign: textAlign(el.align) }}>
             {el.text}
           </p>
         );
       case 'links':
         return (
-          <ul key={key} className="space-y-2" style={{ fontSize: px(BASE.link, el.size) }}>
+          <ul key={key} className="space-y-2" style={{ fontSize: px(BASE.link, el.size), textAlign: textAlign(el.align) }}>
             {el.items.map((it, i) => (
               <li key={i}>
                 <Href href={it.href} className="transition-opacity hover:opacity-75 hover:underline" style={{ color: link }}>
@@ -116,9 +119,9 @@ export default async function DesignedFooter({
         );
       case 'contact':
         return (
-          <ul key={key} className="space-y-2" style={{ fontSize: px(BASE.link, el.size) }}>
+          <ul key={key} className="space-y-2" style={{ fontSize: px(BASE.link, el.size), textAlign: textAlign(el.align) }}>
             {el.items.map((it, i) => (
-              <li key={i} className="flex items-start gap-2">
+              <li key={i} className="flex items-start gap-2" style={{ justifyContent: alignItems(el.align) }}>
                 <BrandIcon
                   name={it.icon ?? 'phone'}
                   className="shrink-0"
@@ -162,7 +165,7 @@ export default async function DesignedFooter({
       case 'newsletter':
         // No newsletter backend exists yet, so this is a mailto sign-up: it works without new infrastructure.
         return (
-          <form key={key} className="flex gap-2" action="mailto:" method="get" style={{ fontSize: px(BASE.link, el.size) }}>
+          <form key={key} className="flex gap-2" action="mailto:" method="get" style={{ fontSize: px(BASE.link, el.size), justifyContent: alignItems(el.align) }}>
             <input
               type="email"
               name="subject"
@@ -184,7 +187,7 @@ export default async function DesignedFooter({
         );
       case 'socials':
         return hasSocials ? (
-          <ul key={key} className="flex flex-wrap gap-2">
+          <ul key={key} className="flex flex-wrap gap-2" style={{ justifyContent: alignItems(el.align) }}>
             {footer.socials.map((s) => (
               <li key={s.network}>
                 <a

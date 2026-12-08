@@ -144,11 +144,11 @@ function toModel(d: {
         switch (e.type) {
           case 'heading':
           case 'text':
-            return { type: e.type, config: { text: (cfg.text as L10n) ?? {}, size } };
+            return { type: e.type, config: { text: (cfg.text as L10n) ?? {}, size, align } };
           case 'links':
-            return { type: e.type, config: { items: (cfg.items as FooterLinkItem[]) ?? [], size } };
+            return { type: e.type, config: { items: (cfg.items as FooterLinkItem[]) ?? [], size, align } };
           case 'contact':
-            return { type: e.type, config: { items: (cfg.items as FooterContactItem[]) ?? [], size } };
+            return { type: e.type, config: { items: (cfg.items as FooterContactItem[]) ?? [], size, align } };
           case 'logo':
             return { type: e.type, config: { logo: !!cfg.logo, textOn: !!cfg.text, size, align } };
           case 'image':
@@ -156,7 +156,7 @@ function toModel(d: {
           case 'html':
             return { type: e.type, config: { html: (cfg.html as string) ?? '', size, align } };
           default:
-            return { type: e.type, config: { size } };
+            return { type: e.type, config: { size, align } };
         }
       }),
     })),
@@ -182,10 +182,10 @@ function toBody(m: FooterLayout) {
         switch (e.type) {
           case 'heading':
           case 'text':
-            return { type: e.type, config: { text: e.config.text ?? {}, size } };
+            return { type: e.type, config: { text: e.config.text ?? {}, size, align: e.config.align ?? null } };
           case 'links':
           case 'contact':
-            return { type: e.type, config: { items: e.config.items ?? [], size } };
+            return { type: e.type, config: { items: e.config.items ?? [], size, align: e.config.align ?? null } };
           case 'logo':
             return { type: e.type, config: { logo: !!e.config.logo, text: !!e.config.textOn, size, align: e.config.align ?? null } };
           case 'image':
@@ -193,7 +193,7 @@ function toBody(m: FooterLayout) {
           case 'html':
             return { type: e.type, config: { html: e.config.html ?? '', size, align: e.config.align ?? null } };
           default:
-            return { type: e.type, config: { size } };
+            return { type: e.type, config: { size, align: e.config.align ?? null } };
         }
       }),
     })),
@@ -627,7 +627,7 @@ const SIZE_OPTIONS: { value: FooterSize; label: string }[] = [
   { value: 'xl', label: 'خیلی بزرگ' },
 ];
 
-/** Size (every element) and horizontal alignment (only the visual elements, logo and image). */
+/** Size and horizontal alignment, for every element type. (The html element has its own pair of controls.) */
 function SizeControls({ element, set }: { element: FooterElement; set: (fn: (e: FooterElement) => void) => void }) {
   const sizeHint: Record<FooterElementType, string> = {
     heading: 'اندازه عنوان ستون',
@@ -654,24 +654,22 @@ function SizeControls({ element, set }: { element: FooterElement; set: (fn: (e: 
           options={SIZE_OPTIONS}
         />
       </Form.Item>
-      {(element.type === 'logo' || element.type === 'image') && (
-        <Form.Item label="چیدمان در ستون">
-          <Segmented
-            size="small"
-            value={element.config.align ?? 'start'}
-            onChange={(v) =>
-              set((el) => {
-                el.config.align = v as FooterAlign;
-              })
-            }
-            options={[
-              { value: 'start', label: 'ابتدای ستون' },
-              { value: 'center', label: 'وسط' },
-              { value: 'end', label: 'انتهای ستون' },
-            ]}
-          />
-        </Form.Item>
-      )}
+      <Form.Item label="چیدمان" tooltip="ابتدای ستون، وسط یا انتهای ستون — برای متن، لینک، تماس، خبرنامه و آیکون‌ها یعنی راست‌چین/وسط‌چین/چپ‌چین.">
+        <Segmented
+          size="small"
+          value={element.config.align ?? 'start'}
+          onChange={(v) =>
+            set((el) => {
+              el.config.align = v as FooterAlign;
+            })
+          }
+          options={[
+            { value: 'start', label: 'ابتدای ستون' },
+            { value: 'center', label: 'وسط' },
+            { value: 'end', label: 'انتهای ستون' },
+          ]}
+        />
+      </Form.Item>
     </>
   );
 }
@@ -1160,7 +1158,11 @@ const SCALE: Record<FooterSize, number> = { sm: 0.85, md: 1, lg: 1.25, xl: 1.5 }
 const BASE = { heading: 14, text: 13, link: 13, contactIcon: 14, logoH: 44, logoW: 110, logoText: 20, social: 32, socialIcon: 16, imageH: 64 };
 const px = (base: number, size?: FooterSize) => Math.round(base * SCALE[size ?? 'md']);
 
-const al = (align: FooterAlign | null | undefined) => (align === 'center' ? 'center' : align === 'end' ? 'flex-end' : 'flex-start');
+/** The preview follows the selected language's direction: "start" is the right edge in Persian. */
+const al = (align: FooterAlign | null | undefined, rtl: boolean) =>
+  align === 'center' ? 'center' : align === 'end' ? (rtl ? 'flex-start' : 'flex-end') : (rtl ? 'flex-end' : 'flex-start');
+const ta = (align: FooterAlign | null | undefined, rtl: boolean): 'left' | 'center' | 'right' =>
+  align === 'center' ? 'center' : align === 'end' ? (rtl ? 'left' : 'right') : (rtl ? 'right' : 'left');
 
 function pick(map: L10n, lang: string) {
   return map[lang] || map.fa || Object.values(map)[0] || '';
@@ -1187,6 +1189,7 @@ function FooterPreview({
   const muted = pick(model.mutedColor, lang) || '#a29d92';
   const heading = model.theme === 'custom' ? model.headingColor ?? fg : '#ffffff';
   const link = model.theme === 'custom' ? model.linkColor ?? fg : fg;
+  const rtl = lang === 'fa';
   const rows = model.columns
     .map((c) => Math.max(1, Math.round(c.width * 12)))
     .map((n) => `minmax(0, ${n}fr)`)
@@ -1208,7 +1211,9 @@ function FooterPreview({
     );
     const size = el.config.size;
     const H = ({ children }: { children: ReactNode }) => (
-      <h4 style={{ margin: 0, color: heading ?? fg, fontWeight: 700, fontSize: px(BASE.heading, size) }}>{children}</h4>
+      <h4 style={{ margin: 0, color: heading ?? fg, fontWeight: 700, fontSize: px(BASE.heading, size), textAlign: ta(el.config.align, rtl) }}>
+        {children}
+      </h4>
     );
     const A = ({ href, fs, children }: { href?: string | null; fs: number; children: ReactNode }) => (
       <a href={href ?? '#'} onClick={(e) => e.preventDefault()} style={{ color: link, fontSize: fs, textDecoration: 'none' }}>
@@ -1221,13 +1226,13 @@ function FooterPreview({
         return frame(<H>{pick(el.config.text ?? {}, lang) || 'تیتر'}</H>);
       case 'text':
         return frame(
-          <p style={{ margin: 0, whiteSpace: 'pre-line', lineHeight: 1.9, fontSize: px(BASE.text, size), color: muted }}>
+          <p style={{ margin: 0, whiteSpace: 'pre-line', lineHeight: 1.9, fontSize: px(BASE.text, size), color: muted, textAlign: ta(el.config.align, rtl) }}>
             {pick(el.config.text ?? {}, lang) || 'متن…'}
           </p>,
         );
       case 'links':
         return frame(
-          <div style={{ display: 'grid', gap: 6 }}>
+          <div style={{ display: 'grid', gap: 6, textAlign: ta(el.config.align, rtl) }}>
             {((el.config.items as FooterLinkItem[]) ?? []).map((it, i) => (
               <A key={i} href={it.link} fs={px(BASE.link, size)}>
                 {pick(it.text, lang) || 'لینک'}
@@ -1239,7 +1244,7 @@ function FooterPreview({
         return frame(
           <div style={{ display: 'grid', gap: 6 }}>
             {((el.config.items as FooterContactItem[]) ?? []).map((it, i) => (
-              <span key={i} style={{ display: 'flex', gap: 6, alignItems: 'center', color: fg, fontSize: px(BASE.link, size) }}>
+              <span key={i} style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: al(el.config.align, rtl), color: fg, fontSize: px(BASE.link, size) }}>
                 <span style={{ color: muted }}>
                   <FooterIcon name={it.icon} size={px(BASE.contactIcon, size)} />
                 </span>
@@ -1250,7 +1255,7 @@ function FooterPreview({
         );
       case 'logo':
         return frame(
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: al(el.config.align), gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: al(el.config.align, rtl), gap: 6 }}>
             {el.config.logo && (
               <span
                 style={{
@@ -1268,7 +1273,7 @@ function FooterPreview({
         return frame(
           el.config.html?.trim() ? (
             <div
-              style={{ display: 'flex', width: '100%', justifyContent: al(el.config.align) }}
+              style={{ display: 'flex', width: '100%', justifyContent: al(el.config.align, rtl) }}
               dangerouslySetInnerHTML={{ __html: el.config.html }}
             />
           ) : (
@@ -1279,7 +1284,7 @@ function FooterPreview({
         );
       case 'newsletter':
         return frame(
-          <form onSubmit={noop} style={{ display: 'flex', gap: 6, fontSize: px(BASE.link, size) }}>
+          <form onSubmit={noop} style={{ display: 'flex', gap: 6, fontSize: px(BASE.link, size), justifyContent: al(el.config.align, rtl) }}>
             <input
               className="fd-preview-input"
               placeholder="ایمیل شما"
@@ -1293,7 +1298,7 @@ function FooterPreview({
         );
       case 'socials':
         return frame(
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: al(el.config.align, rtl) }}>
             {(model.socials.length ? model.socials.map((s) => s.network) : ['instagram', 'telegram', 'whatsapp']).map((n) => (
               <span
                 key={n}
@@ -1309,7 +1314,7 @@ function FooterPreview({
         );
       case 'image':
         return frame(
-          <div style={{ display: 'flex', justifyContent: al(el.config.align) }}>
+          <div style={{ display: 'flex', justifyContent: al(el.config.align, rtl) }}>
             {el.config.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={el.config.imageUrl} alt="" style={{ height: px(BASE.imageH, size), maxWidth: '100%', objectFit: 'contain' }} />

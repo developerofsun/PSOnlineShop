@@ -208,7 +208,7 @@ public partial class AdminFooterController(AppDbContext db) : ControllerBase
         {
             case FooterElementTypes.Heading:
             case FooterElementTypes.Text:
-                clean = new { text = Langs(cfg, "text"), size };
+                clean = new { text = Langs(cfg, "text"), size, align = Align(cfg) };
                 break;
             case FooterElementTypes.Links:
             {
@@ -225,7 +225,7 @@ public partial class AdminFooterController(AppDbContext db) : ControllerBase
                         items.Add(new { text, link = string.IsNullOrWhiteSpace(link) ? null : link.Trim() });
                     }
                 }
-                clean = new { items, size };
+                clean = new { items, size, align = Align(cfg) };
                 break;
             }
             case FooterElementTypes.Contact:
@@ -248,7 +248,7 @@ public partial class AdminFooterController(AppDbContext db) : ControllerBase
                         items.Add(new { icon, text, link = string.IsNullOrWhiteSpace(link) ? null : link.Trim() });
                     }
                 }
-                clean = new { items, size };
+                clean = new { items, size, align = Align(cfg) };
                 break;
             }
             case FooterElementTypes.Logo:
@@ -278,10 +278,10 @@ public partial class AdminFooterController(AppDbContext db) : ControllerBase
                 clean = new { html = cleanHtml, size, align = Align(cfg) };
                 break;
             }
-            // Newsletter and socials are a single control / a fixed icon set; only their size varies.
+            // Newsletter and socials are a single control / a fixed icon set; only their size and alignment vary.
             case FooterElementTypes.Newsletter:
             case FooterElementTypes.Socials:
-                clean = new { size };
+                clean = new { size, align = Align(cfg) };
                 break;
             default:
                 error = $"نوع المان «{type}» نامعتبر است.";
