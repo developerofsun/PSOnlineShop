@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import AddToCart from '@/components/AddToCart';
 import Price from '@/components/Price';
-import ProductImage from '@/components/ProductImage';
+import ProductGallery from '@/components/ProductGallery';
 import { CompareButton, FavButton } from '@/components/ProductToggles';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
@@ -59,14 +59,8 @@ export default async function ProductPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
       <div className="space-y-3">
-        <ProductImage src={p.images[0] ?? null} alt={p.name} className="aspect-square w-full rounded-2xl bg-slate-100" />
-        {p.images.length > 1 && (
-          <div className="grid grid-cols-5 gap-2">
-            {p.images.slice(1, 6).map((src) => (
-              <ProductImage key={src} src={src} alt={p.name} className="aspect-square w-full rounded-lg bg-slate-100" />
-            ))}
-          </div>
-        )}
+        {/* Zoom on hover or tap, and the small pictures switch the big one. */}
+        <ProductGallery images={p.images} name={p.name} />
       </div>
 
       <div className="space-y-4">

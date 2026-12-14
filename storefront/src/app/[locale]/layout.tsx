@@ -7,7 +7,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import AppBootstrap from '@/components/AppBootstrap';
 import AssistantWidget from '@/components/AssistantWidget';
-import CartBar from '@/components/CartBar';
 import DesignedFooter, { type PublicFooter } from '@/components/DesignedFooter';
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
@@ -16,6 +15,7 @@ import { MapSettingsProvider } from '@/components/MapSettings';
 import { PaymentSettingsProvider } from '@/components/PaymentSettings';
 import MiniCart from '@/components/MiniCart';
 import PwaRegister from '@/components/PwaRegister';
+import QuickView from '@/components/QuickView';
 import SearchDialog from '@/components/SearchDialog';
 import SiteLoader from '@/components/SiteLoader';
 import TestModeNotice from '@/components/TestModeNotice';
@@ -105,8 +105,8 @@ export default async function LocaleLayout({
                 <Footer siteName={siteName} text={footerText?.text} logoUrl={logoUrl} />
               )}
               <MiniCart />
+              <QuickView />
               <SearchDialog />
-              <CartBar />
               <MobileNav support={assistant} />
               <LocationPrompt />
               {assistant && <AssistantWidget />}

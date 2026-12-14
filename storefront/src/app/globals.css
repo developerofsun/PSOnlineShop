@@ -192,21 +192,24 @@
     color: var(--hdr-text, #5c584f);
   }
 
-  /* Phone bottom menu (MobileNav.tsx): a floating dock just above the home indicator on notched phones.
-     The mini-cart bar and the assistant sit above it, never over it. */
+  /* On phones the header (with the cart button) stays fixed at the top of the screen while the page
+     scrolls. On desktop the admin setting decides (Settings → Header). */
+  @media (max-width: 767px) {
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+  }
+
+  /* Phone bottom menu (MobileNav.tsx): a floating dock that sits close to the bottom edge, and just
+     above the home indicator on notched phones. The cart is the fixed button in the top header. */
   .site-mobile-dock {
-    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
   }
-  /* The dock is one 3rem row plus its 0.75rem bottom padding; the cart bar and the assistant sit
-     just above it, and step one bar higher while the cart bar is showing. */
-  .site-cart-bar {
-    bottom: calc(3.85rem + env(safe-area-inset-bottom));
-  }
+  /* The assistant (launcher and chat panel) sits above the dock with a small gap, never on top of it. */
   .site-assistant {
-    bottom: calc(3.85rem + env(safe-area-inset-bottom));
-  }
-  .site-assistant[data-lifted='true'] {
-    bottom: calc(3.85rem + env(safe-area-inset-bottom) + 3rem);
+    bottom: calc(4.25rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 768px) {
     .site-assistant {

@@ -47,7 +47,9 @@ export default async function Header({
       {stripEnabled && (
         <DeliveryBar supportText={supportText} text={stripText} note={stripNote} showLanguage={stripLanguage} />
       )}
-      {/* Only the main bar sticks to the top while scrolling (optional, Settings → Header) */}
+      {/* Only the main bar sticks to the top while scrolling (optional on desktop, Settings → Header).
+          On phones the whole header stays on screen, so the cart button at the top is always in reach
+          (globals.css); the mobile cart bar was removed for that reason. */}
       <div className={`site-header-bar ${sticky ? 'sticky top-0 z-40' : 'relative'} border-b border-slate-200`}>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 md:gap-x-4 md:gap-y-2 md:px-4 md:py-2.5">
           <Link href="/" className="flex min-w-0 shrink items-center gap-2 text-brand-700" aria-label={siteName}>
