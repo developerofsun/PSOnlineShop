@@ -33,7 +33,26 @@ public record ProductDetail(
     int Id, string Sku, long Price, long? SalePrice, int Stock,
     string Name, string Slug, string? ShortDescription, string? Description,
     string? SeoTitle, string? SeoDescription,
-    CategoryRef? Category, string[] Images, Dictionary<string, string> Alternates);
+    CategoryRef? Category, string[] Images, Dictionary<string, string> Alternates,
+    double? Rating = null, int ReviewCount = 0);
+
+// ---------- Product reviews ----------
+public record PublicReview(int Id, string Author, int Rating, string Body, DateTime CreatedAt);
+
+/// <summary>
+/// Approved reviews of one product and their score summary. Distribution holds the count of 1..5 scores.
+/// Enabled is false when the shop turned reviews off, and then nothing is read or written.
+/// </summary>
+public record ProductReviews(
+    bool Enabled, double? Average, int Count, int[] Distribution, List<PublicReview> Items);
+
+public record ReviewInput(string? Author, string? Phone, int Rating, string? Body);
+
+public record AdminReview(
+    int Id, int ProductId, string? ProductName, string? ProductSlug, string Author, string? Phone,
+    int Rating, string Body, bool IsApproved, DateTime CreatedAt);
+
+public record ReviewApproval(bool Approved);
 
 public record CategoryRef(int Id, string? Name, string? Slug);
 

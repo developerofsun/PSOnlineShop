@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductTranslation> ProductTranslations => Set<ProductTranslation>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
@@ -122,6 +123,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(t => t.Lang).HasMaxLength(8);
             e.Property(t => t.Name).HasMaxLength(250);
             e.Property(t => t.Slug).HasMaxLength(300);
+        });
+
+        b.Entity<ProductReview>(e =>
+        {
+            // The storefront only reads approved reviews of one product, newest first.
+            e.HasIndex(r => new { r.ProductId, r.IsApproved, r.CreatedAt });
+            e.Property(r => r.Author).HasMaxLength(80);
+            e.Property(r => r.Phone).HasMaxLength(20);
+            e.Property(r => r.Body).HasMaxLength(1000);
+            e.HasOne(r => r.Product).WithMany(p => p.Reviews)
+                .HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Order>(e =>

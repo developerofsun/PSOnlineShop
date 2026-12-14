@@ -895,6 +895,47 @@ namespace OnShop.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductImages");
                 });
 
+            modelBuilder.Entity("OnShop.Domain.ProductReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Author")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "IsApproved", "CreatedAt");
+
+                    b.ToTable("ProductReviews");
+                });
+
             modelBuilder.Entity("OnShop.Domain.ProductSyncRun", b =>
                 {
                     b.Property<int>("Id")
@@ -1458,6 +1499,17 @@ namespace OnShop.Infrastructure.Persistence.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("OnShop.Domain.ProductReview", b =>
+                {
+                    b.HasOne("OnShop.Domain.Product", "Product")
+                        .WithMany("Reviews")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("OnShop.Domain.ProductTranslation", b =>
                 {
                     b.HasOne("OnShop.Domain.Product", "Product")
@@ -1534,6 +1586,8 @@ namespace OnShop.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("OnShop.Domain.Product", b =>
                 {
                     b.Navigation("Images");
+
+                    b.Navigation("Reviews");
 
                     b.Navigation("Translations");
                 });

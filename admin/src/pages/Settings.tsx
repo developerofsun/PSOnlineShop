@@ -54,6 +54,7 @@ type Values = {
   'site.test_mode_enabled': boolean;
   'site.test_mode_ribbon.fa': string;
   'site.test_mode_ribbon.en': string;
+  'site.reviews_enabled': boolean;
   'site.payment_enabled': boolean;
   'site.loader_enabled': boolean;
   'site.loader_scope': 'home' | 'all';
@@ -173,6 +174,7 @@ export default function SettingsPage() {
       'site.test_mode_enabled': data['site.test_mode_enabled'] === 'true',
       'site.test_mode_ribbon.fa': data['site.test_mode_ribbon.fa'] ?? '',
       'site.test_mode_ribbon.en': data['site.test_mode_ribbon.en'] ?? '',
+      'site.reviews_enabled': data['site.reviews_enabled'] !== 'false',
       'site.payment_enabled': data['site.payment_enabled'] !== 'false',
       'site.loader_enabled': data['site.loader_enabled'] !== 'false',
       'site.loader_scope': (data['site.loader_scope'] as 'home' | 'all') || 'home',
@@ -725,6 +727,17 @@ export default function SettingsPage() {
           </Form.Item>
           <Form.Item name="site.test_mode_ribbon.en" label="Ribbon text (English)" extra="Empty = default text.">
             <Input dir="ltr" />
+          </Form.Item>
+        </Card>
+
+        <Card title="نظرات محصولات" style={{ marginBottom: 16 }}>
+          <Form.Item
+            name="site.reviews_enabled"
+            label="فعال بودن بخش نظرات در صفحه محصول"
+            valuePropName="checked"
+            extra="با فعال بودن این گزینه، کاربران در صفحه هر محصول امتیاز و نظر ثبت می‌کنند. هر نظر پیش از نمایش، در بخش «نظرات محصولات» توسط شما تأیید می‌شود. با خاموش کردن آن، فرم و لیست نظرها در سایت پنهان می‌شود و نظر جدید پذیرفته نمی‌شود."
+          >
+            <Switch />
           </Form.Item>
         </Card>
 

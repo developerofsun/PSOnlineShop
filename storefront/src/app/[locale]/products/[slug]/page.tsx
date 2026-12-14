@@ -4,11 +4,13 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import AddToCart from '@/components/AddToCart';
 import Price from '@/components/Price';
 import ProductGallery from '@/components/ProductGallery';
+import ProductReviews from '@/components/ProductReviews';
 import { CompareButton, FavButton } from '@/components/ProductToggles';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { apiGet } from '@/lib/api';
-import type { ProductDetail } from '@/lib/types';
+import { formatNumber } from '@/lib/format';
+import type { ProductDetail, ProductReviews as Reviews } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +18,11 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 
 const load = (slug: string, locale: string) =>
   apiGet<ProductDetail>(`/api/catalog/products/${encodeURIComponent(decodeURIComponent(slug))}?lang=${locale}`);
+
+// Approved reviews. Disabled reviews come back as an empty, disabled result, never as an error.
+// Not cached: turning reviews on or off in the admin must show at the next page load.
+const loadReviews = (slug: string) =>
+  apiGet<Reviews>(`/api/catalog/products/${encodeURIComponent(decodeURIComponent(slug))}/reviews`, 0);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -39,6 +46,8 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
   const t = await getTranslations({ locale, namespace: 'products' });
   const tc = await getTranslations({ locale, namespace: 'common' });
+  const reviews = (await loadReviews(slug)) ?? { enabled: false, average: null, count: 0, distribution: [0, 0, 0, 0, 0], items: [] };
+  const showScore = reviews.enabled && reviews.count > 0 && reviews.average != null;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -46,6 +55,10 @@ export default async function ProductPage({ params }: Props) {
     name: p.name,
     sku: p.sku,
     description: p.shortDescription ?? undefined,
+    // Search engines show the score only while the shop keeps reviews on.
+    aggregateRating: showScore
+      ? { '@type': 'AggregateRating', ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 }
+      : undefined,
     offers: {
       '@type': 'Offer',
       priceCurrency: 'IRT',
@@ -55,6 +68,7 @@ export default async function ProductPage({ params }: Props) {
   };
 
   return (
+    <>
     <article className="grid gap-8 md:grid-cols-2">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
@@ -73,6 +87,17 @@ export default async function ProductPage({ params }: Props) {
           </Link>
         )}
         <h1 className="font-display text-3xl leading-snug text-slate-900">{p.name}</h1>
+        {showScore && (
+          // Score as a number and a filled bar. Stars are deliberately not used.
+          <a href="#reviews" className="flex flex-wrap items-center gap-2 text-sm text-slate-600 hover:text-brand-700">
+            <span className="font-bold text-slate-900">{formatNumber(reviews.average!, locale)}</span>
+            <span>{t('reviewsOf5')}</span>
+            <span className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200">
+              <span className="block h-full rounded-full bg-brand-600" style={{ width: `${(reviews.average! / 5) * 100}%` }} />
+            </span>
+            <span className="text-xs text-slate-500">{t('reviewsCount', { count: reviews.count })}</span>
+          </a>
+        )}
         <div className="text-lg">
           <Price size="lg" price={p.price} salePrice={p.salePrice} />
         </div>
@@ -94,5 +119,10 @@ export default async function ProductPage({ params }: Props) {
         )}
       </div>
     </article>
+
+    <div id="reviews" className="scroll-mt-24">
+      <ProductReviews slug={p.slug} data={reviews} />
+    </div>
+    </>
   );
 }

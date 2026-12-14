@@ -229,6 +229,10 @@ public static class DbSeeder
             // API refuses to create orders. Turn off from Admin → Settings when the gateway is down.
             ["site.payment_enabled"] = "true",
 
+            // Customer reviews on product pages. Visitors write them; an admin approves each one
+            // (Admin → Reviews) before it shows. Off = no form and no list anywhere.
+            ["site.reviews_enabled"] = "true",
+
             // Feature switches (public, read by the storefront)
             ["site.shop3d_enabled"] = "true",
             ["site.assistant_enabled"] = "true",

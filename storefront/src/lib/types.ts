@@ -35,6 +35,24 @@ export type ProductDetail = {
   category: { id: number; name: string | null; slug: string | null } | null;
   images: string[];
   alternates: Record<string, string>;
+  /** Approved reviews only. */
+  rating: number | null;
+  reviewCount: number;
+};
+
+// ---------- product reviews ----------
+export type ProductReview = { id: number; author: string; rating: number; body: string; createdAt: string };
+
+/**
+ * Reviews of one product. `distribution` holds the count of each score, from 1 to 5.
+ * `enabled` is false when the shop turned reviews off: show nothing in that case.
+ */
+export type ProductReviews = {
+  enabled: boolean;
+  average: number | null;
+  count: number;
+  distribution: number[];
+  items: ProductReview[];
 };
 
 export type OrderDetail = {

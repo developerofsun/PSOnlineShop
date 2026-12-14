@@ -55,12 +55,21 @@ public class CatalogController(AppDbContext db, CatalogService catalog) : Contro
             cat = new CategoryRef(c.Id, ct?.Name, ct?.Slug);
         }
 
+        // Score summary for the page (and its structured data). Only approved reviews count.
+        var score = await db.ProductReviews.AsNoTracking()
+            .Where(r => r.ProductId == product.Id && r.IsApproved)
+            .GroupBy(r => r.ProductId)
+            .Select(g => new { Average = g.Average(x => (double)x.Rating), Count = g.Count() })
+            .FirstOrDefaultAsync();
+
         return new ProductDetail(
             product.Id, product.Sku, product.Price, product.SalePrice, product.Stock,
             t.Name, t.Slug, t.ShortDescription, t.Description, t.SeoTitle, t.SeoDescription,
             cat,
             product.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).ToArray(),
-            product.Translations.ToDictionary(x => x.Lang, x => x.Slug));
+            product.Translations.ToDictionary(x => x.Lang, x => x.Slug),
+            score is null ? null : Math.Round(score.Average, 1),
+            score?.Count ?? 0);
     }
 
     [HttpGet("categories")]

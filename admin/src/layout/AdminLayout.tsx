@@ -5,6 +5,7 @@ import {
   LogoutOutlined,
   NotificationOutlined,
   PictureOutlined,
+  CommentOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
   ShoppingCartOutlined,
@@ -73,6 +74,10 @@ export default function AdminLayout() {
         : null,
 
       can('orders.manage') ? { key: '/orders', icon: <ShoppingCartOutlined />, label: <Link to="/orders">سفارش‌ها</Link> } : null,
+
+      can('products.manage')
+        ? { key: '/reviews', icon: <CommentOutlined />, label: <Link to="/reviews">نظرات محصولات</Link> }
+        : null,
 
       can('content.manage')
         ? {

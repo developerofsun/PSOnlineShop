@@ -18,6 +18,7 @@ import ProductEditPage from './pages/ProductEdit';
 import ProductsPage from './pages/Products';
 import ProductSyncPage from './pages/ProductSync';
 import RolesPage from './pages/Roles';
+import ReviewsPage from './pages/Reviews';
 import SettingsPage from './pages/Settings';
 import SlidersPage from './pages/Sliders';
 import StoriesPage from './pages/Stories';
@@ -72,7 +73,7 @@ export default function App() {
 
             <Route path="products" element={<Guard perm="products.manage"><ProductsPage /></Guard>} />
             <Route path="product-sync" element={<Guard perm="products.manage"><ProductSyncPage /></Guard>} />
-            <Route path="products/new"element={<Guard perm="products.manage"><ProductEditPage /></Guard>} />
+            <Route path="reviews" element={<Guard perm="products.manage"><ReviewsPage /></Guard>} />            <Route path="products/new"element={<Guard perm="products.manage"><ProductEditPage /></Guard>} />
             <Route path="products/:id" element={<Guard perm="products.manage"><ProductEditPage /></Guard>} />
             <Route path="categories" element={<Guard perm="categories.manage"><CategoriesPage /></Guard>} />
             <Route path="orders" element={<Guard perm="orders.manage"><OrdersPage /></Guard>} />

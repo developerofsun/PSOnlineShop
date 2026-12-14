@@ -67,6 +67,7 @@ public class Product : Entity
     public bool MissingFromFeed { get; set; }
     public List<ProductTranslation> Translations { get; set; } = [];
     public List<ProductImage> Images { get; set; } = [];
+    public List<ProductReview> Reviews { get; set; } = [];
 }
 
 public class ProductSyncRun
@@ -114,6 +115,27 @@ public class ProductImage
     /// <summary>Local URL, e.g. /uploads/abc.jpg</summary>
     public string Url { get; set; } = "";
     public int SortOrder { get; set; }
+}
+
+/// <summary>
+/// A customer review of a product. A visitor writes it without an account; an admin approves it before it is
+/// shown on the product page (Admin → Reviews). The whole feature is switched off by the
+/// "site.reviews_enabled" setting.
+/// </summary>
+public class ProductReview
+{
+    public int Id { get; set; }
+    public int ProductId { get; set; }
+    public Product Product { get; set; } = null!;
+    /// <summary>Display name the visitor typed.</summary>
+    public string Author { get; set; } = "";
+    /// <summary>Optional contact number, seen by the admin only. Never shown on the storefront.</summary>
+    public string? Phone { get; set; }
+    /// <summary>Score from 1 (worst) to 5 (best).</summary>
+    public int Rating { get; set; }
+    public string Body { get; set; } = "";
+    public bool IsApproved { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
 public class MediaFile : Entity
