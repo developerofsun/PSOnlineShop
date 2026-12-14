@@ -46,7 +46,8 @@ public record PublicReview(int Id, string Author, int Rating, string Body, DateT
 public record ProductReviews(
     bool Enabled, double? Average, int Count, int[] Distribution, List<PublicReview> Items);
 
-public record ReviewInput(string? Author, string? Phone, int Rating, string? Body);
+/// <summary>What a logged-in customer sends. The name comes from their account, not from the form.</summary>
+public record ReviewInput(int Rating, string? Body);
 
 public record AdminReview(
     int Id, int ProductId, string? ProductName, string? ProductSlug, string Author, string? Phone,

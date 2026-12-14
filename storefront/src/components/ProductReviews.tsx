@@ -1,7 +1,9 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from '@/i18n/navigation';
+import { apiFetch, useAuth } from '@/lib/auth';
 import { formatDate, formatNumber } from '@/lib/format';
 import type { ProductReviews as Data } from '@/lib/types';
 
@@ -25,14 +27,17 @@ function Score({ value, className = '' }: { value: number; className?: string })
 export default function ProductReviews({ slug, data }: { slug: string; data: Data }) {
   const t = useTranslations('products');
   const locale = useLocale();
+  const token = useAuth((s) => s.token);
+  const user = useAuth((s) => s.user);
   const [reviews] = useState(data);
-  const [author, setAuthor] = useState('');
-  const [phone, setPhone] = useState('');
   const [rating, setRating] = useState(5);
   const [body, setBody] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The saved session is read in the browser only, so keep the first paint the same on server and client.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // The whole section disappears when the shop turned reviews off.
   if (!reviews.enabled) return null;
@@ -45,18 +50,11 @@ export default function ProductReviews({ slug, data }: { slug: string; data: Dat
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/backend/api/catalog/products/${encodeURIComponent(slug)}/reviews`, {
+      await apiFetch(`/api/catalog/products/${encodeURIComponent(slug)}/reviews`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ author, phone: phone || null, rating, body }),
+        body: JSON.stringify({ rating, body }),
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? t('reviewError'));
-      }
       setSent(true);
-      setAuthor('');
-      setPhone('');
       setBody('');
       setRating(5);
     } catch (err) {
@@ -119,8 +117,21 @@ export default function ProductReviews({ slug, data }: { slug: string; data: Dat
         </div>
       )}
 
+      {!mounted ? null : !token ? (
+        // Only a logged-in customer can write a review, so a visitor gets a login link instead of the form.
+        <div className="mt-6 rounded-xl border border-slate-200 p-4">
+          <h3 className="text-sm font-semibold text-slate-800">{t('reviewWrite')}</h3>
+          <p className="mt-2 text-sm text-slate-600">{t('reviewLogin')}</p>
+          <Link href="/account/login" className="btn mt-3 inline-flex">
+            {t('reviewLoginCta')}
+          </Link>
+        </div>
+      ) : (
       <form onSubmit={submit} className="mt-6 rounded-xl border border-slate-200 p-4">
         <h3 className="text-sm font-semibold text-slate-800">{t('reviewWrite')}</h3>
+        {token && user && (
+          <p className="mt-1 text-xs text-slate-500">{t('reviewAs', { name: user.fullName })}</p>
+        )}
 
         <fieldset className="mt-3">
           <legend className="mb-2 text-xs text-slate-500">{t('reviewRating')}</legend>
@@ -142,31 +153,6 @@ export default function ProductReviews({ slug, data }: { slug: string; data: Dat
             ))}
           </div>
         </fieldset>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs text-slate-500">
-            {t('reviewName')}
-            <input
-              value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-              required
-              minLength={2}
-              maxLength={60}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800"
-            />
-          </label>
-          <label className="block text-xs text-slate-500">
-            {t('reviewPhone')}
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              inputMode="tel"
-              dir="ltr"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800"
-            />
-            <span className="mt-1 block text-[11px] text-slate-400">{t('reviewPhoneHint')}</span>
-          </label>
-        </div>
 
         <label className="mt-3 block text-xs text-slate-500">
           {t('reviewBody')}
@@ -192,6 +178,7 @@ export default function ProductReviews({ slug, data }: { slug: string; data: Dat
           {t('reviewSubmit')}
         </button>
       </form>
+      )}
     </section>
   );
 }

@@ -127,7 +127,8 @@ public class ProductReview
     public int Id { get; set; }
     public int ProductId { get; set; }
     public Product Product { get; set; } = null!;
-    /// <summary>Display name the visitor typed.</summary>
+    /// <summary>Account name of the customer, copied when the review is written.</summary>
+    /// <remarks>Always set from the logged-in account, never typed by the customer.</remarks>
     public string Author { get; set; } = "";
     /// <summary>Optional contact number, seen by the admin only. Never shown on the storefront.</summary>
     public string? Phone { get; set; }

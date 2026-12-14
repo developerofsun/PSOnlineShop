@@ -1,22 +1,26 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OnShop.Api.Common;
 using OnShop.Api.Contracts;
 using OnShop.Domain;
+using OnShop.Infrastructure.Identity;
 using OnShop.Infrastructure.Persistence;
 
 namespace OnShop.Api.Controllers;
 
 /// <summary>
-/// Customer reviews of products. A visitor writes one without an account; an admin then approves or rejects it
-/// (Admin → Reviews). Only approved reviews are public. The feature can be switched off in Settings
-/// ("site.reviews_enabled"): the endpoints then collect and return nothing.
+/// Customer reviews of products. Only a logged-in customer can write one, and the name on the review comes
+/// from their account. An admin then approves or rejects it (Admin → Reviews). Only approved reviews are public.
+/// The feature can be switched off in Settings ("site.reviews_enabled"): the endpoints then collect and return nothing.
 /// </summary>
 [ApiController]
-public class ReviewsController(AppDbContext db) : ControllerBase
+public class ReviewsController(AppDbContext db, UserManager<AppUser> users) : ControllerBase
 {
     private const int PageSize = 50;
+    private const int MaxAuthor = 60;
 
     /// <summary>Reviews are on unless the administrator turned the setting off.</summary>
     private async Task<bool> EnabledAsync(CancellationToken ct)
@@ -61,22 +65,24 @@ public class ReviewsController(AppDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// A visitor's review. It waits for the admin: nothing appears on the site until it is approved.
+    /// A review from a logged-in customer. It waits for the admin: nothing appears on the site until it is approved.
     /// </summary>
-    [HttpPost("api/catalog/products/{slug}/reviews"), AllowAnonymous]
+    [HttpPost("api/catalog/products/{slug}/reviews"), Authorize]
     public async Task<IActionResult> Create(string slug, [FromBody] ReviewInput input, CancellationToken ct)
     {
+        if (!int.TryParse(User.FindFirstValue("sub"), out var userId))
+            return Unauthorized();
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+
         if (!await EnabledAsync(ct))
             return BadRequest(new { error = "بخش نظرات در حال حاضر فعال نیست." });
 
         var productId = await ProductIdAsync(slug, ct);
         if (productId == 0) return NotFound();
 
-        var author = (input.Author ?? string.Empty).Trim();
         var body = (input.Body ?? string.Empty).Trim();
 
-        if (author.Length is < 2 or > 60)
-            return BadRequest(new { error = "نام باید بین ۲ تا ۶۰ کاراکتر باشد." });
         if (input.Rating is < 1 or > 5)
             return BadRequest(new { error = "امتیاز باید بین ۱ تا ۵ باشد." });
         if (body.Length < 5)
@@ -84,19 +90,16 @@ public class ReviewsController(AppDbContext db) : ControllerBase
         if (body.Length > 1000)
             return BadRequest(new { error = "متن نظر حداکثر ۱۰۰۰ کاراکتر است." });
 
-        string? phone = null;
-        if (!string.IsNullOrWhiteSpace(input.Phone))
-        {
-            phone = Text.NormalizePhone(input.Phone);
-            if (!Text.IsMobile(phone))
-                return BadRequest(new { error = "شماره موبایل معتبر نیست." });
-        }
+        // The review shows the customer's own account name; a very long name is cut to the column size.
+        var author = (user.FullName ?? user.UserName ?? "").Trim();
+        if (author.Length == 0) author = "کاربر";
+        if (author.Length > MaxAuthor) author = author[..MaxAuthor];
 
         db.ProductReviews.Add(new ProductReview
         {
             ProductId = productId,
             Author = author,
-            Phone = phone,
+            Phone = user.PhoneNumber,
             Rating = input.Rating,
             Body = body,
             IsApproved = false,
