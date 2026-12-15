@@ -22,6 +22,7 @@ import TestModeNotice from '@/components/TestModeNotice';
 import MobileNav from '@/components/MobileNav';
 import { isRtl, routing } from '@/i18n/routing';
 import { apiGet } from '@/lib/api';
+import { parseBottomMenu } from '@/lib/bottomMenu';
 import { parseMapSettings } from '@/lib/mapSettings';
 
 export function generateStaticParams() {
@@ -69,6 +70,7 @@ export default async function LocaleLayout({
   ]);
   const siteName = settings?.[`site.name.${locale}`] || t('siteName');
   const mapSettings = parseMapSettings(settings);
+  const bottomMenu = parseBottomMenu(settings?.['site.bottom_menu']);
   // Feature switches from the admin settings (on unless explicitly turned off)
   const shop3d = settings?.['site.shop3d_enabled'] !== 'false';
   const assistant = settings?.['site.assistant_enabled'] !== 'false';
@@ -107,7 +109,7 @@ export default async function LocaleLayout({
               <MiniCart />
               <QuickView />
               <SearchDialog />
-              <MobileNav support={assistant} />
+              <MobileNav support={assistant} config={bottomMenu} />
               <LocationPrompt />
               {assistant && <AssistantWidget />}
               {loaderEnabled && (

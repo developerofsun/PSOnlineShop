@@ -25,6 +25,19 @@ public class Favorite
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>A one-time SMS login/register code. Only the SHA-256 hash is stored; a used code or too many wrong tries kills it.</summary>
+public class OtpCode
+{
+    public int Id { get; set; }
+    /// <summary>Normalised to 09xxxxxxxxx.</summary>
+    public string Phone { get; set; } = "";
+    public string CodeHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? ConsumedAt { get; set; }
+    public int FailedAttempts { get; set; }
+}
+
 /// <summary>Seconds a customer spent in the 3D store on one calendar day (Tehran time). Used for the daily limit.</summary>
 public class Shop3dUsage
 {

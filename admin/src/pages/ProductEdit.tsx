@@ -1,10 +1,11 @@
-import { DeleteOutlined, UploadOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Switch, Tabs, Upload } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ImageEditorModal, { MAX_BULK_IMAGES } from '../components/ImageEditorModal';
 import { api } from '../lib/api';
+import { fileFromImageUrl } from '../lib/imageFile';
 import { LANGS, type CategoryItem, type ProductDetail, type ProductTranslation } from '../lib/types';
 
 type TrForm = Partial<Omit<ProductTranslation, 'lang'>>;
@@ -14,7 +15,7 @@ type FormValues = {
   salePrice: number | null;
   stock: number;
   isPublished: boolean;
-  categoryId: number | null;
+  categoryIds: number[];
   tr: Record<string, TrForm>;
 };
 
@@ -28,6 +29,8 @@ export default function ProductEditPage() {
   const [images, setImages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<File[] | null>(null);
+  /** Index of the existing picture being re-edited; null = newly picked files are appended. */
+  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
 
   const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: () => api.get<CategoryItem[]>('/api/admin/categories') });
   const { data: product, isLoading } = useQuery({
@@ -46,7 +49,7 @@ export default function ProductEditPage() {
       salePrice: product.salePrice,
       stock: product.stock,
       isPublished: product.isPublished,
-      categoryId: product.categoryId,
+      categoryIds: product.categoryIds ?? (product.categoryId != null ? [product.categoryId] : []),
       tr,
     });
     setImages(product.images);
@@ -61,7 +64,8 @@ export default function ProductEditPage() {
         salePrice: v.salePrice ?? null,
         stock: v.stock ?? 0,
         isPublished: v.isPublished ?? true,
-        categoryId: v.categoryId ?? null,
+        categoryIds: v.categoryIds ?? [],
+        categoryId: (v.categoryIds ?? [])[0] ?? null,
         translations: LANGS.map((l) => ({ lang: l.code, ...(v.tr?.[l.code] ?? {}) })).filter((t) => (t as TrForm).name?.trim()),
         images,
       };
@@ -89,9 +93,21 @@ export default function ProductEditPage() {
     pickBuffer.current.push(file);
     window.clearTimeout(pickTimer.current);
     pickTimer.current = window.setTimeout(() => {
+      setReplaceIndex(null);
       setEditing(pickBuffer.current);
       pickBuffer.current = [];
     }, 50);
+  }
+
+  // Edit an existing product picture (crop, colours, background...) and replace it in place.
+  async function editExisting(url: string, index: number) {
+    try {
+      const file = await fileFromImageUrl(url);
+      setReplaceIndex(index);
+      setEditing([file]);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : 'باز کردن تصویر ناموفق بود');
+    }
   }
 
   return (
@@ -157,6 +173,13 @@ export default function ProductEditPage() {
                     )}
                     <Button
                       size="small"
+                      icon={<EditOutlined />}
+                      title="ویرایش تصویر"
+                      style={{ position: 'absolute', top: 4, insetInlineStart: 4 }}
+                      onClick={() => void editExisting(url, i)}
+                    />
+                    <Button
+                      size="small"
                       danger
                       icon={<DeleteOutlined />}
                       style={{ position: 'absolute', top: 4, insetInlineEnd: 4 }}
@@ -179,10 +202,18 @@ export default function ProductEditPage() {
             </Card>
             <ImageEditorModal
               files={editing}
-              onClose={() => setEditing(null)}
-              onDone={(urls) => {
-                setImages((prev) => [...prev, ...urls]);
+              onClose={() => {
                 setEditing(null);
+                setReplaceIndex(null);
+              }}
+              onDone={(urls) => {
+                if (replaceIndex !== null && urls[0]) {
+                  setImages((prev) => prev.map((x, idx) => (idx === replaceIndex ? urls[0] : x)));
+                } else {
+                  setImages((prev) => [...prev, ...urls]);
+                }
+                setEditing(null);
+                setReplaceIndex(null);
               }}
             />
           </Col>
@@ -204,10 +235,15 @@ export default function ProductEditPage() {
               <Form.Item name="stock" label="موجودی">
                 <InputNumber min={0} style={{ width: '100%' }} />
               </Form.Item>
-              <Form.Item name="categoryId" label="دسته‌بندی">
+              <Form.Item
+                name="categoryIds"
+                label="دسته‌بندی‌ها (چند دسته مجاز است)"
+                extra="اولین دسته‌ی انتخاب‌شده دسته‌ی اصلی محصول است."
+              >
                 <Select
+                  mode="multiple"
                   allowClear
-                  placeholder="انتخاب دسته"
+                  placeholder="انتخاب دسته‌بندی‌ها"
                   options={(categories ?? []).map((c) => ({ value: c.id, label: c.name ?? `#${c.id}` }))}
                 />
               </Form.Item>

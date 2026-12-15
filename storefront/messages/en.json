@@ -146,7 +146,17 @@
     "password": "Password",
     "passwordHint": "At least 8 characters",
     "wait": "Please wait...",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "otpTab": "SMS code",
+    "otpSend": "Send code",
+    "otpVerify": "Sign in with code",
+    "otpCode": "SMS verification code",
+    "otpCodeHint": "The 6-digit code sent to your phone by SMS",
+    "otpFullName": "Full name (new registrations only)",
+    "otpSent": "A verification code was sent to your mobile number.",
+    "otpResend": "Send code again",
+    "otpResendWait": "Send code again in {seconds} s",
+    "otpChangePhone": "Change number"
   },
   "account": {
     "title": "My account",

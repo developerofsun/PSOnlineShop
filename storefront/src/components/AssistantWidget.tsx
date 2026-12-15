@@ -54,7 +54,6 @@ export default function AssistantWidget() {
   const [shown, setShown] = useState(0);
   const [phase, setPhase] = useState(0);
   const end = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
   const everOpened = useRef(false);
   const nudgeDismissed = useRef(false);
@@ -96,18 +95,15 @@ export default function AssistantWidget() {
     return () => clearTimeout(id);
   }, [open]);
 
-  // Focus the message field when the panel opens; Escape closes it.
+  // Escape closes the panel. The message field is NOT focused automatically: on a phone that would open the
+  // keyboard at once, so the keyboard only opens when the user taps the text box.
   useEffect(() => {
     if (!open) return;
-    const focus = setTimeout(() => inputRef.current?.focus(), 80);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      clearTimeout(focus);
-      window.removeEventListener('keydown', onKey);
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
   // Keep the newest line in view (also while a reply is typing).
@@ -422,7 +418,6 @@ export default function AssistantWidget() {
         className="flex gap-2 bg-white p-3"
       >
         <input
-          ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={300}

@@ -14,7 +14,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductTranslation> ProductTranslations => Set<ProductTranslation>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
+    public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
@@ -114,6 +116,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasIndex(p => p.NeedsReview);
             e.HasOne(p => p.Category).WithMany(c => c.Products)
                 .HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<ProductCategory>(e =>
+        {
+            e.HasKey(pc => new { pc.ProductId, pc.CategoryId });
+            e.HasIndex(pc => pc.CategoryId);
+            e.HasOne(pc => pc.Product).WithMany(p => p.Categories)
+                .HasForeignKey(pc => pc.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(pc => pc.Category).WithMany(c => c.ProductLinks)
+                .HasForeignKey(pc => pc.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<OtpCode>(e =>
+        {
+            e.HasIndex(o => new { o.Phone, o.CreatedAt });
+            e.Property(o => o.Phone).HasMaxLength(20);
+            e.Property(o => o.CodeHash).HasMaxLength(64);
         });
 
         b.Entity<ProductTranslation>(e =>

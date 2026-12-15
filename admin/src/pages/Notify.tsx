@@ -1,7 +1,7 @@
 import { DeleteOutlined, DownloadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Popconfirm, Table, Tag } from 'antd';
-import { api, getToken } from '../lib/api';
+import { api, friendlyStatus, getToken } from '../lib/api';
 import { formatDate, formatNumber } from '../lib/format';
 
 type Signup = { id: number; phone: string; source: string | null; createdAt: string };
@@ -35,7 +35,7 @@ export default function NotifyPage() {
       const res = await fetch('/api/admin/notify/signups.csv', {
         headers: { Authorization: `Bearer ${getToken() ?? ''}` },
       });
-      if (!res.ok) throw new Error(`خطا (${res.status})`);
+      if (!res.ok) throw new Error(friendlyStatus(res.status));
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = url;

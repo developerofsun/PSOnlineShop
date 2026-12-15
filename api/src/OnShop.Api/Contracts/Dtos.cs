@@ -5,6 +5,8 @@ namespace OnShop.Api.Contracts;
 // ---------- Auth ----------
 public record LoginRequest(string Login, string Password);
 public record RegisterRequest(string FullName, string Phone, string Password);
+public record OtpRequest(string Phone);
+public record OtpVerifyRequest(string Phone, string Code, string? FullName = null);
 public record AuthResponse(string Token, DateTime Expires, UserInfo User);
 public record UserInfo(int Id, string FullName, string? UserName, string? Phone, string? Email, string[] Roles, string[] Permissions);
 
@@ -66,7 +68,7 @@ public record TranslationInput(
 
 public record ProductInput(
     string Sku, long Price, long? SalePrice, int Stock, bool IsPublished, int? CategoryId,
-    List<TranslationInput> Translations, List<string> Images);
+    List<TranslationInput> Translations, List<string> Images, List<int>? CategoryIds = null);
 
 public record AdminProductListItem(
     int Id, string Sku, string? Name, long Price, long? SalePrice, int Stock,
@@ -76,7 +78,7 @@ public record AdminProductListItem(
 
 public record AdminProductDetail(
     int Id, string Sku, long Price, long? SalePrice, int Stock, bool IsPublished, int? CategoryId,
-    List<TranslationInput> Translations, List<string> Images);
+    List<TranslationInput> Translations, List<string> Images, List<int>? CategoryIds = null);
 
 // ---------- Admin: categories ----------
 public record CategoryTranslationInput(string Lang, string Name, string? Slug, string? Description);

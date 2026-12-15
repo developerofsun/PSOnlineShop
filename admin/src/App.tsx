@@ -5,6 +5,7 @@ import Guard from './components/Guard';
 import AdminLayout from './layout/AdminLayout';
 import { useAuth } from './lib/auth';
 import BannersPage from './pages/Banners';
+import BottomMenuPage from './pages/BottomMenu';
 import CategoriesPage from './pages/Categories';
 import DashboardPage from './pages/Dashboard';
 import FooterDesignerPage from './pages/FooterDesigner';
@@ -86,6 +87,7 @@ export default function App() {
             <Route path="banners" element={<Guard perm="content.manage"><BannersPage /></Guard>} />
             <Route path="texts" element={<Guard perm="content.manage"><TextsPage /></Guard>} />
             <Route path="footer" element={<Guard perm="content.manage"><FooterDesignerPage /></Guard>} />
+            <Route path="bottom-menu" element={<Guard perm="content.manage"><BottomMenuPage /></Guard>} />
             <Route path="media" element={<Guard perm="media.manage"><MediaPage /></Guard>} />
 
             <Route path="users" element={<Guard perm="users.manage"><UsersPage /></Guard>} />

@@ -33,6 +33,7 @@ public class Category : Entity
     public bool IsActive { get; set; } = true;
     public List<CategoryTranslation> Translations { get; set; } = [];
     public List<Product> Products { get; set; } = [];
+    public List<ProductCategory> ProductLinks { get; set; } = [];
 }
 
 public class CategoryTranslation
@@ -68,6 +69,17 @@ public class Product : Entity
     public List<ProductTranslation> Translations { get; set; } = [];
     public List<ProductImage> Images { get; set; } = [];
     public List<ProductReview> Reviews { get; set; } = [];
+    /// <summary>Every category this product belongs to. CategoryId stays the main (first) category.</summary>
+    public List<ProductCategory> Categories { get; set; } = [];
+}
+
+/// <summary>Join row: one product can sit in several categories.</summary>
+public class ProductCategory
+{
+    public int ProductId { get; set; }
+    public Product Product { get; set; } = null!;
+    public int CategoryId { get; set; }
+    public Category Category { get; set; } = null!;
 }
 
 public class ProductSyncRun

@@ -91,6 +91,7 @@ export default function AdminLayout() {
               { key: '/banners', label: <Link to="/banners">بنرها</Link> },
               { key: '/texts', label: <Link to="/texts">متن‌های ثابت</Link> },
               { key: '/footer', label: <Link to="/footer">طراحی پاورقی</Link> },
+              { key: '/bottom-menu', label: <Link to="/bottom-menu">منوی پایین موبایل</Link> },
             ],
           }
         : null,

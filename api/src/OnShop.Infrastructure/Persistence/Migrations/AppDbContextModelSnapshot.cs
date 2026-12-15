@@ -704,6 +704,43 @@ namespace OnShop.Infrastructure.Persistence.Migrations
                     b.ToTable("OrderItems");
                 });
 
+            modelBuilder.Entity("OnShop.Domain.OtpCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Phone", "CreatedAt");
+
+                    b.ToTable("OtpCodes");
+                });
+
             modelBuilder.Entity("OnShop.Domain.Page", b =>
                 {
                     b.Property<int>("Id")
@@ -868,6 +905,21 @@ namespace OnShop.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("OnShop.Domain.ProductCategory", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProductId", "CategoryId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("ProductCategories");
                 });
 
             modelBuilder.Entity("OnShop.Domain.ProductImage", b =>
@@ -1488,6 +1540,25 @@ namespace OnShop.Infrastructure.Persistence.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("OnShop.Domain.ProductCategory", b =>
+                {
+                    b.HasOne("OnShop.Domain.Category", "Category")
+                        .WithMany("ProductLinks")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnShop.Domain.Product", "Product")
+                        .WithMany("Categories")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("OnShop.Domain.ProductImage", b =>
                 {
                     b.HasOne("OnShop.Domain.Product", "Product")
@@ -1554,6 +1625,8 @@ namespace OnShop.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("OnShop.Domain.Category", b =>
                 {
+                    b.Navigation("ProductLinks");
+
                     b.Navigation("Products");
 
                     b.Navigation("Translations");
@@ -1585,6 +1658,8 @@ namespace OnShop.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("OnShop.Domain.Product", b =>
                 {
+                    b.Navigation("Categories");
+
                     b.Navigation("Images");
 
                     b.Navigation("Reviews");

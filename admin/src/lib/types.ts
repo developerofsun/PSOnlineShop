@@ -119,6 +119,7 @@ export type ProductDetail = {
   stock: number;
   isPublished: boolean;
   categoryId: number | null;
+  categoryIds?: number[];
   translations: ProductTranslation[];
   images: string[];
 };

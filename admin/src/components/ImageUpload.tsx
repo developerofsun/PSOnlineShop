@@ -1,11 +1,13 @@
-import { DeleteOutlined, UploadOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
 import { App, Button, Upload } from 'antd';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { api } from '../lib/api';
+import { fileFromImageUrl } from '../lib/imageFile';
 import type { Media } from '../lib/types';
+import ImageEditorModal from './ImageEditorModal';
 
-/** Form-compatible (value/onChange) single image picker that uploads to the local media library. */
+/** Form-compatible (value/onChange) single image picker that uploads to the local media library and can edit the picture. */
 export default function ImageUpload({
   value,
   onChange,
@@ -21,6 +23,7 @@ export default function ImageUpload({
 }) {
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<File[] | null>(null);
   const box: CSSProperties = preview === 'square' ? { width: 72, height: 72 } : { width: 120, height: 68 };
 
   async function upload(file: File) {
@@ -32,6 +35,18 @@ export default function ImageUpload({
       onChange?.(m.url);
     } catch (e) {
       message.error(e instanceof Error ? e.message : 'آپلود ناموفق بود');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function editCurrent() {
+    if (!value) return;
+    setBusy(true);
+    try {
+      setEditing([await fileFromImageUrl(value)]);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : 'باز کردن تصویر ناموفق بود');
     } finally {
       setBusy(false);
     }
@@ -58,7 +73,20 @@ export default function ImageUpload({
           {value ? 'تغییر' : 'آپلود'}
         </Button>
       </Upload>
+      {value && (
+        <Button icon={<EditOutlined />} onClick={() => void editCurrent()} loading={busy} title="برش، تنظیم رنگ و ویرایش تصویر">
+          ویرایش تصویر
+        </Button>
+      )}
       {value && <Button danger icon={<DeleteOutlined />} onClick={() => onChange?.('')} />}
+      <ImageEditorModal
+        files={editing}
+        onClose={() => setEditing(null)}
+        onDone={(urls) => {
+          setEditing(null);
+          if (urls[0]) onChange?.(urls[0]);
+        }}
+      />
     </div>
   );
 }

@@ -44,6 +44,10 @@ builder.Services
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<PermissionService>();
 builder.Services.AddScoped<IClaimsTransformation, PermissionClaimsTransformation>();
+// SMS (Asanak) settings live in the admin panel (Admin → Settings → SMS); appsettings is only the fallback.
+builder.Services.AddScoped<SmsSettingsStore>();
+builder.Services.AddHttpClient<ISmsSender, AsanakSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<OtpService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<IAssistantBrain, RuleBasedAssistant>(); // swap for a local-LLM implementation later
@@ -109,6 +113,21 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 
 builder.Services.AddControllers().AddJsonOptions(o =>
     o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// Validation failures come back as {error} with a readable message instead of ASP.NET's technical ProblemDetails.
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(o =>
+{
+    o.InvalidModelStateResponseFactory = ctx =>
+    {
+        var first = ctx.ModelState.Values.SelectMany(v => v.Errors)
+            .Select(e => e.ErrorMessage).FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+        return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new
+        {
+            error = string.IsNullOrWhiteSpace(first) || first.Contains("request body", StringComparison.OrdinalIgnoreCase)
+                ? "اطلاعات ارسال‌شده نامعتبر است. لطفاً ورودی‌ها را بررسی کنید."
+                : first
+        });
+    };
+});
 
 var app = builder.Build();
 
@@ -132,6 +151,15 @@ app.UseExceptionHandler(err => err.Run(async ctx =>
         detail = isDev ? e?.ToString() : null
     });
 }));
+
+// Empty error responses (401, 403, 404, 405, 429...) get a friendly JSON message instead of a bare status code.
+app.UseStatusCodePages(async context =>
+{
+    var res = context.HttpContext.Response;
+    if (!context.HttpContext.Request.Path.StartsWithSegments("/api") || res.HasStarted) return;
+    res.ContentType = "application/json; charset=utf-8";
+    await res.WriteAsJsonAsync(new { error = FriendlyStatusMessage(res.StatusCode) });
+});
 
 app.Use(async (ctx, next) =>
 {
@@ -161,3 +189,20 @@ var seedSampleData = app.Environment.IsDevelopment() || config.GetValue<bool>("S
 await DbSeeder.InitializeAsync(app.Services, seedSampleData, allowDestructiveReset: app.Environment.IsDevelopment());
 
 app.Run();
+
+static string FriendlyStatusMessage(int status) => status switch
+{
+    400 => "اطلاعات ارسال‌شده نامعتبر است. لطفاً ورودی‌ها را بررسی کنید.",
+    401 => "برای ادامه باید دوباره وارد حساب کاربری شوید.",
+    403 => "شما اجازه‌ی انجام این کار را ندارید.",
+    404 => "موردی که دنبال آن بودید پیدا نشد.",
+    405 => "این عملیات پشتیبانی نمی‌شود.",
+    408 => "زمان درخواست به پایان رسید. لطفاً دوباره تلاش کنید.",
+    409 => "این عملیات با وضعیت فعلی سازگار نیست.",
+    413 => "حجم اطلاعات ارسال‌شده بیش از حد مجاز است.",
+    415 => "فرمت فایل یا اطلاعات ارسالی پشتیبانی نمی‌شود.",
+    422 => "اطلاعات ارسال‌شده نامعتبر است.",
+    429 => "درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.",
+    >= 500 => "خطای داخلی سرور. لطفاً کمی بعد دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.",
+    _ => "درخواست انجام نشد. لطفاً دوباره تلاش کنید.",
+};

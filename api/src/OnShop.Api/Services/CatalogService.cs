@@ -67,16 +67,27 @@ public class CatalogService(AppDbContext db, ILogger<CatalogService> log)
         var def = Languages.Default;
         var q = db.Categories.AsNoTracking().Where(c => c.IsActive);
         if (topLevelOnly) q = q.Where(c => c.ParentId == null);
-        return await q.OrderBy(c => c.SortOrder).ThenBy(c => c.Id)
-            .Select(c => new CategoryItem(
-                c.Id, c.ParentId,
-                c.Translations.Where(t => t.Lang == lang).Select(t => t.Name).FirstOrDefault()
+        var rows = await q.OrderBy(c => c.SortOrder).ThenBy(c => c.Id)
+            .Select(c => new
+            {
+                c.Id, c.ParentId, c.ImageUrl,
+                Name = c.Translations.Where(t => t.Lang == lang).Select(t => t.Name).FirstOrDefault()
                     ?? c.Translations.Where(t => t.Lang == def).Select(t => t.Name).FirstOrDefault(),
-                c.Translations.Where(t => t.Lang == lang).Select(t => t.Slug).FirstOrDefault()
+                Slug = c.Translations.Where(t => t.Lang == lang).Select(t => t.Slug).FirstOrDefault()
                     ?? c.Translations.Where(t => t.Lang == def).Select(t => t.Slug).FirstOrDefault(),
-                c.Products.Count(p => p.IsPublished),
-                c.ImageUrl))
+            })
             .ToListAsync();
+
+        // A product counts once per category even if it sits in several (join table + main CategoryId).
+        var links = await db.ProductCategories.AsNoTracking()
+            .Where(l => l.Product.IsPublished)
+            .Select(l => new { ProductId = l.ProductId, l.CategoryId }).ToListAsync();
+        var primary = await Published().Where(p => p.CategoryId != null)
+            .Select(p => new { ProductId = p.Id, CategoryId = p.CategoryId!.Value }).ToListAsync();
+        var counts = links.Concat(primary).DistinctBy(x => (x.ProductId, x.CategoryId))
+            .GroupBy(x => x.CategoryId).ToDictionary(g => g.Key, g => g.Count());
+
+        return rows.Select(c => new CategoryItem(c.Id, c.ParentId, c.Name, c.Slug, counts.GetValueOrDefault(c.Id), c.ImageUrl)).ToList();
     }
 
     // ---------------- filtering / sorting ----------------
@@ -92,11 +103,13 @@ public class CatalogService(AppDbContext db, ILogger<CatalogService> log)
             q = q.Where(p =>
                 p.Translations.Any(t => EF.Functions.ILike(t.SearchText, pattern))
                 || EF.Functions.ILike(p.Sku, pattern)
-                || (p.Category != null && p.Category.Translations.Any(ct => EF.Functions.ILike(ct.Name, pattern))));
+                || (p.Category != null && p.Category.Translations.Any(ct => EF.Functions.ILike(ct.Name, pattern)))
+                || p.Categories.Any(pc => pc.Category.Translations.Any(ct => EF.Functions.ILike(ct.Name, pattern))));
         }
 
         if (!skipCategory && categoryIds is not null)
-            q = q.Where(p => p.CategoryId != null && categoryIds.Contains(p.CategoryId.Value));
+            q = q.Where(p => (p.CategoryId != null && categoryIds.Contains(p.CategoryId.Value))
+                             || p.Categories.Any(pc => categoryIds.Contains(pc.CategoryId)));
 
         if (!skipPrice)
         {
@@ -210,12 +223,15 @@ public class CatalogService(AppDbContext db, ILogger<CatalogService> log)
         var ids = await CategoryIdsAsync(f.Categories);
 
         // Category counts: every filter EXCEPT the category filter, so siblings stay visible with correct counts.
-        var counts = await Apply(Published(), f, ids, skipCategory: true)
-            .Where(p => p.CategoryId != null)
-            .GroupBy(p => p.CategoryId!.Value)
-            .Select(g => new { Id = g.Key, Count = g.Count() })
-            .ToListAsync();
-        var own = counts.ToDictionary(x => x.Id, x => x.Count);
+        // A product in several categories counts once in each of them (join table + main CategoryId).
+        var baseQuery = Apply(Published(), f, ids, skipCategory: true);
+        var linkRows = await db.ProductCategories.AsNoTracking()
+            .Where(pc => baseQuery.Any(p => p.Id == pc.ProductId))
+            .Select(pc => new { ProductId = pc.ProductId, pc.CategoryId }).ToListAsync();
+        var primaryRows = await baseQuery.Where(p => p.CategoryId != null)
+            .Select(p => new { ProductId = p.Id, CategoryId = p.CategoryId!.Value }).ToListAsync();
+        var own = linkRows.Concat(primaryRows).DistinctBy(x => (x.ProductId, x.CategoryId))
+            .GroupBy(x => x.CategoryId).ToDictionary(g => g.Key, g => g.Count());
 
         var cats = await db.Categories.AsNoTracking().Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder).ThenBy(c => c.Id)

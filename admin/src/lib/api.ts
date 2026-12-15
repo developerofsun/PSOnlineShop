@@ -14,8 +14,29 @@ export class ApiError extends Error {
  * The API answers errors either with {error} or with ASP.NET's ProblemDetails ({title, errors}), so show the
  * first readable sentence instead of a bare status code.
  */
+/** Readable Persian messages for HTTP statuses, so the panel never shows a bare status code. */
+const STATUS_MESSAGES: Record<number, string> = {
+  400: 'اطلاعات ارسال‌شده نامعتبر است. لطفاً ورودی‌ها را بررسی کنید.',
+  401: 'برای ادامه باید دوباره وارد حساب کاربری شوید.',
+  403: 'شما اجازه‌ی انجام این کار را ندارید.',
+  404: 'موردی که دنبال آن بودید پیدا نشد.',
+  405: 'این عملیات پشتیبانی نمی‌شود.',
+  408: 'زمان درخواست به پایان رسید. لطفاً دوباره تلاش کنید.',
+  409: 'این عملیات با وضعیت فعلی سازگار نیست.',
+  413: 'حجم اطلاعات ارسال‌شده بیش از حد مجاز است.',
+  415: 'فرمت فایل یا اطلاعات ارسالی پشتیبانی نمی‌شود.',
+  422: 'اطلاعات ارسال‌شده نامعتبر است.',
+  429: 'درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.',
+};
+
+export function friendlyStatus(status: number): string {
+  if (STATUS_MESSAGES[status]) return STATUS_MESSAGES[status];
+  if (status >= 500) return 'خطای داخلی سرور. لطفاً کمی بعد دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.';
+  return 'درخواست انجام نشد. لطفاً دوباره تلاش کنید.';
+}
+
 export function describeError(data: unknown, status: number): string {
-  const d = (data ?? {}) as { error?: unknown; title?: unknown; errors?: Record<string, unknown> };
+  const d = (data ?? {}) as { error?: unknown; title?: unknown; errors?: Record<string, unknown>; message?: unknown };
   if (typeof d.error === 'string' && d.error) return d.error;
   if (d.errors && typeof d.errors === 'object') {
     for (const value of Object.values(d.errors)) {
@@ -23,8 +44,8 @@ export function describeError(data: unknown, status: number): string {
       if (typeof first === 'string' && first) return first;
     }
   }
-  if (typeof d.title === 'string' && d.title) return d.title;
-  return `خطا (${status})`;
+  // ASP.NET writes English technical titles (e.g. "One or more validation errors occurred."); use our own text instead.
+  return friendlyStatus(status);
 }
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
@@ -40,12 +61,17 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     payload = JSON.stringify(body);
   }
 
-  const res = await fetch(url, { method, headers, body: payload });
+  let res: Response;
+  try {
+    res = await fetch(url, { method, headers, body: payload });
+  } catch {
+    throw new ApiError('ارتباط با سرور برقرار نشد. اتصال اینترنت یا سرور را بررسی کنید و دوباره تلاش کنید.', 0);
+  }
 
   if (res.status === 401 && !url.includes('/auth/login')) {
     clearToken();
     window.location.href = '/login';
-    throw new ApiError('نشست شما منقضی شده است.', 401);
+    throw new ApiError('نشست شما منقضی شده است. لطفاً دوباره وارد شوید.', 401);
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -69,12 +95,17 @@ async function requestBlob(method: string, url: string, body?: unknown): Promise
     payload = JSON.stringify(body);
   }
 
-  const res = await fetch(url, { method, headers, body: payload });
+  let res: Response;
+  try {
+    res = await fetch(url, { method, headers, body: payload });
+  } catch {
+    throw new ApiError('ارتباط با سرور برقرار نشد. اتصال اینترنت یا سرور را بررسی کنید و دوباره تلاش کنید.', 0);
+  }
 
   if (res.status === 401 && !url.includes('/auth/login')) {
     clearToken();
     window.location.href = '/login';
-    throw new ApiError('نشست شما منقضی شده است.', 401);
+    throw new ApiError('نشست شما منقضی شده است. لطفاً دوباره وارد شوید.', 401);
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));

@@ -61,13 +61,19 @@ public class RecommendationService(AppDbContext db, CatalogService catalog)
 
             var candidates = together.Select(x => x.Id).ToList();
 
-            var cats = await db.Products.AsNoTracking()
+            var primaryCats = await db.Products.AsNoTracking()
                 .Where(p => seedList.Contains(p.Id) && p.CategoryId != null)
-                .Select(p => p.CategoryId!.Value).Distinct().ToListAsync();
+                .Select(p => p.CategoryId!.Value).ToListAsync();
+            var linkedCats = await db.ProductCategories.AsNoTracking()
+                .Where(l => seedList.Contains(l.ProductId))
+                .Select(l => l.CategoryId).ToListAsync();
+            var cats = primaryCats.Concat(linkedCats).Distinct().ToList();
             if (cats.Count > 0)
             {
                 var sameCategory = await catalog.Published()
-                    .Where(p => p.CategoryId != null && cats.Contains(p.CategoryId.Value) && !seedList.Contains(p.Id) && p.Stock > 0)
+                    .Where(p => ((p.CategoryId != null && cats.Contains(p.CategoryId.Value))
+                                 || p.Categories.Any(l => cats.Contains(l.CategoryId)))
+                                && !seedList.Contains(p.Id) && p.Stock > 0)
                     .OrderByDescending(p => db.OrderItems.Where(i => i.ProductId == p.Id).Sum(i => (int?)i.Quantity) ?? 0)
                     .ThenByDescending(p => p.Id)
                     .Select(p => p.Id).Take(limit * 3).ToListAsync();

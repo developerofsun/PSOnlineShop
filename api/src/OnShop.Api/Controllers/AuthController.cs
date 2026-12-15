@@ -12,8 +12,50 @@ using OnShop.Infrastructure.Identity;
 namespace OnShop.Api.Controllers;
 
 [ApiController, Route("api/auth")]
-public class AuthController(UserManager<AppUser> users, TokenService tokens, PermissionService permissions) : ControllerBase
+public class AuthController(UserManager<AppUser> users, TokenService tokens, PermissionService permissions, OtpService otps) : ControllerBase
 {
+    /// <summary>Sends a 6-digit SMS code; works for both login and new registration.</summary>
+    [HttpPost("otp/request"), AllowAnonymous]
+    public async Task<IActionResult> RequestOtp(OtpRequest req, CancellationToken ct)
+    {
+        var phone = Text.NormalizePhone(req.Phone);
+        if (!Text.IsMobile(phone)) return BadRequest(new { error = "شماره موبایل نامعتبر است. شماره را به شکل ۰۹۱۲۳۴۵۶۷۸۹ وارد کنید." });
+        var error = await otps.SendAsync(phone, ct);
+        if (error is not null) return BadRequest(new { error });
+        return Ok(new { sent = true, expiresInSeconds = OtpService.ExpiryMinutes * 60 });
+    }
+
+    /// <summary>Verifies the SMS code. An unknown phone becomes a new customer account (full name needed).</summary>
+    [HttpPost("otp/verify"), AllowAnonymous]
+    public async Task<ActionResult<AuthResponse>> VerifyOtp(OtpVerifyRequest req, CancellationToken ct)
+    {
+        var phone = Text.NormalizePhone(req.Phone);
+        if (!Text.IsMobile(phone)) return BadRequest(new { error = "شماره موبایل نامعتبر است. شماره را به شکل ۰۹۱۲۳۴۵۶۷۸۹ وارد کنید." });
+        var code = Text.Normalize(req.Code).Trim();
+        if (code.Length == 0) return BadRequest(new { error = "کد تأیید را وارد کنید." });
+
+        var user = await users.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone || u.UserName == phone, ct);
+        var fullName = req.FullName?.Trim();
+        if (user is null && (string.IsNullOrWhiteSpace(fullName) || fullName.Length < 2))
+            return BadRequest(new { error = "برای ثبت‌نام، نام و نام خانوادگی را وارد کنید.", needFullName = true });
+
+        if (!await otps.VerifyAsync(phone, code, ct))
+            return BadRequest(new { error = "کد تأیید اشتباه یا منقضی شده است. لطفاً کد جدید بگیرید." });
+
+        if (user is null)
+        {
+            user = new AppUser { UserName = phone, PhoneNumber = phone, FullName = fullName };
+            var created = await users.CreateAsync(user);
+            if (!created.Succeeded)
+                return BadRequest(new { error = string.Join(" ", created.Errors.Select(e => e.Description)) });
+            await users.AddToRoleAsync(user, Roles.Customer);
+        }
+
+        if (await users.IsLockedOutAsync(user))
+            return StatusCode(423, new { error = "حساب کاربری غیرفعال یا موقتاً قفل شده است." });
+
+        return Ok(await BuildResponse(user));
+    }
     [HttpPost("login"), AllowAnonymous]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest req)
     {

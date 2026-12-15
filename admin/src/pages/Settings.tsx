@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import ColorField from '../components/ColorField';
 import ImageAiSettingsCard from '../components/ImageAiSettingsCard';
 import ImageUpload from '../components/ImageUpload';
+import SmsSettingsCard from '../components/SmsSettingsCard';
 import { useAuth } from '../lib/auth';
 import { toAscii } from '../lib/format';
 
@@ -556,9 +557,10 @@ export default function SettingsPage() {
             label="آدرس کاشی‌های نقشه (Tile URL)"
             extra={
               <>
-                پیش‌فرض سرور عمومی OpenStreetMap است که تصاویر نقشه را از اینترنت می‌گیرد. برای اجرای کاملاً محلی، آدرس سرور کاشی داخلی خود را بنویسید
-                (با {'{z}/{x}/{y}'}) و متغیر محیطی <b dir="ltr">MAP_TILE_ORIGIN</b> را در فروشگاه (storefront) روی همان origin تنظیم کنید، وگرنه مرورگر
-                تصاویر را مسدود می‌کند.
+                نقشه‌ی پایه (نقشه‌ی آفلاین ایران) داخل خود برنامه است و همیشه بدون اینترنت نمایش داده می‌شود؛ پس خطای ۵۰۳ سرور نقشه یا قطعی اینترنت
+                مانع انتخاب موقعیت نمی‌شود. کاشی‌های آنلاین فقط برای جزئیات خیابانی روی آن قرار می‌گیرند و اگر سرورشان در دسترس نباشد کنار گذاشته می‌شوند.
+                پیش‌فرض سرور عمومی OpenStreetMap است؛ برای اجرای کاملاً محلی می‌توانید آدرس سرور کاشی داخلی خود را بنویسید (با {'{z}/{x}/{y}'}) و متغیر
+                محیطی <b dir="ltr">MAP_TILE_ORIGIN</b> را در فروشگاه (storefront) روی همان origin تنظیم کنید.
               </>
             }
           >
@@ -748,6 +750,7 @@ export default function SettingsPage() {
       </Form>
 
       <div style={{ maxWidth: 680 }}>
+        <SmsSettingsCard canEdit={canEdit} />
         <ImageAiSettingsCard canEdit={canEdit} />
       </div>
     </>

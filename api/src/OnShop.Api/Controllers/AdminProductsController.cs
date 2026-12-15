@@ -47,14 +47,17 @@ public class AdminProductsController(AppDbContext db) : ControllerBase
     public async Task<ActionResult<AdminProductDetail>> Get(int id)
     {
         var x = await db.Products.AsNoTracking()
-            .Include(p => p.Translations).Include(p => p.Images)
+            .Include(p => p.Translations).Include(p => p.Images).Include(p => p.Categories)
             .FirstOrDefaultAsync(p => p.Id == id);
         if (x is null) return NotFound();
+        var categoryIds = x.Categories.Select(c => c.CategoryId).ToList();
+        if (x.CategoryId is int primary && !categoryIds.Contains(primary)) categoryIds.Insert(0, primary);
         return new AdminProductDetail(
             x.Id, x.Sku, x.Price, x.SalePrice, x.Stock, x.IsPublished, x.CategoryId,
             x.Translations.Select(t => new TranslationInput(
                 t.Lang, t.Name, t.Slug, t.ShortDescription, t.Description, t.SeoTitle, t.SeoDescription)).ToList(),
-            x.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).ToList());
+            x.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).ToList(),
+            categoryIds);
     }
 
     [HttpPost]
@@ -72,7 +75,7 @@ public class AdminProductsController(AppDbContext db) : ControllerBase
     public async Task<ActionResult<AdminProductDetail>> Update(int id, ProductInput input)
     {
         var product = await db.Products
-            .Include(p => p.Translations).Include(p => p.Images)
+            .Include(p => p.Translations).Include(p => p.Images).Include(p => p.Categories)
             .FirstOrDefaultAsync(p => p.Id == id);
         if (product is null) return NotFound();
 
@@ -125,7 +128,18 @@ public class AdminProductsController(AppDbContext db) : ControllerBase
         p.SalePrice = input.SalePrice;
         p.Stock = input.Stock;
         p.IsPublished = input.IsPublished;
-        p.CategoryId = input.CategoryId;
+
+        // One product can sit in several categories; the first one is its main category (kept in CategoryId too
+        // so older code and the sync keep working).
+        var requested = (input.CategoryIds ?? (input.CategoryId is int single ? [single] : []))
+            .Distinct().ToList();
+        var existingIds = await db.Categories.Where(c => requested.Contains(c.Id)).Select(c => c.Id).ToListAsync();
+        var ids = requested.Where(existingIds.Contains).ToList();
+        p.CategoryId = ids.Count > 0 ? ids[0] : null;
+        foreach (var gone in p.Categories.Where(c => !ids.Contains(c.CategoryId)).ToList())
+            p.Categories.Remove(gone);
+        foreach (var cid in ids.Where(cid => p.Categories.All(c => c.CategoryId != cid)))
+            p.Categories.Add(new ProductCategory { ProductId = p.Id, CategoryId = cid });
 
         // Update translations in place (matched by Lang) to avoid unique-index conflicts in one batch.
         foreach (var t in translations)

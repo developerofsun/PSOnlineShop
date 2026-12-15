@@ -27,7 +27,7 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
     [HttpGet("api/admin/settings"), Authorize(Policy = Permissions.SettingsManage)]
     public async Task<Dictionary<string, string?>> All()
         => await db.Settings.AsNoTracking()
-            .Where(s => !s.Key.StartsWith("payment.") && !s.Key.StartsWith("ai."))
+            .Where(s => !s.Key.StartsWith("payment.") && !s.Key.StartsWith("ai.") && !s.Key.StartsWith("sms."))
             .ToDictionaryAsync(s => s.Key, s => s.Value);
 
     [HttpPut("api/admin/settings"), Authorize(Policy = Permissions.SettingsManage)]
@@ -43,6 +43,10 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
         // AI keys are secret too, and are written only by /api/admin/media/ai.
         if (values.Keys.Any(ImageAiKeys.IsReserved))
             return BadRequest(new { error = "تنظیمات هوش مصنوعی تصویر فقط از بخش «هوش مصنوعی تصویر» ذخیره می‌شود." });
+
+        // SMS keys hold the SMS panel password; they are written only by /api/admin/sms.
+        if (values.Keys.Any(Services.SmsKeys.IsReserved))
+            return BadRequest(new { error = "تنظیمات پیامک فقط از بخش «پیامک» ذخیره می‌شود." });
 
         // Logo: only a local upload (or empty). Minutes: a whole number 0..1440 (0 = unlimited).
         if (values.TryGetValue("site.logo_url", out var logo) && !Common.Text.IsLocalImage(logo))
@@ -88,6 +92,25 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
         if (values.TryGetValue("site.loader_scope", out var loaderScope) && !string.IsNullOrWhiteSpace(loaderScope)
             && !new[] { "home", "all" }.Contains(loaderScope))
             return BadRequest(new { error = "محل نمایش لودر نامعتبر است." });
+
+        // Bottom menu (admin → Content → bottom menu): JSON with the shown tabs and their labels.
+        if (values.TryGetValue("site.bottom_menu", out var bottomMenu) && !string.IsNullOrWhiteSpace(bottomMenu))
+        {
+            if (bottomMenu.Length > 4000)
+                return BadRequest(new { error = "تنظیمات منوی پایین بیش از حد طولانی است." });
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(bottomMenu);
+                if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object
+                    || !doc.RootElement.TryGetProperty("items", out var items)
+                    || items.ValueKind != System.Text.Json.JsonValueKind.Array)
+                    return BadRequest(new { error = "تنظیمات منوی پایین نامعتبر است." });
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return BadRequest(new { error = "تنظیمات منوی پایین نامعتبر است." });
+            }
+        }
 
         var existing = await db.Settings.ToDictionaryAsync(s => s.Key);
         foreach (var (k, v) in values)
