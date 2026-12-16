@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OnShop.Api.Common;
 using OnShop.Api.Contracts;
@@ -67,7 +68,7 @@ public class ReviewsController(AppDbContext db, UserManager<AppUser> users) : Co
     /// <summary>
     /// A review from a logged-in customer. It waits for the admin: nothing appears on the site until it is approved.
     /// </summary>
-    [HttpPost("api/catalog/products/{slug}/reviews"), Authorize]
+    [HttpPost("api/catalog/products/{slug}/reviews"), Authorize, EnableRateLimiting("reviews")]
     public async Task<IActionResult> Create(string slug, [FromBody] ReviewInput input, CancellationToken ct)
     {
         if (!int.TryParse(User.FindFirstValue("sub"), out var userId))

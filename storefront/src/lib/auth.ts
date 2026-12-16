@@ -61,6 +61,7 @@ const STATUS_MESSAGES: Record<number, { fa: string; en: string }> = {
   413: { fa: 'حجم اطلاعات ارسال‌شده بیش از حد مجاز است.', en: 'The uploaded data is too large.' },
   415: { fa: 'فرمت فایل یا اطلاعات ارسالی پشتیبانی نمی‌شود.', en: 'This file or data format is not supported.' },
   422: { fa: 'اطلاعات ارسال‌شده نامعتبر است.', en: 'Some details are not valid.' },
+  423: { fa: 'حساب کاربری موقتاً قفل شده است. لطفاً کمی بعد دوباره تلاش کنید.', en: 'Your account is locked for a while. Please try again later.' },
   429: { fa: 'درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.', en: 'Too many requests. Please try again a little later.' },
 };
 

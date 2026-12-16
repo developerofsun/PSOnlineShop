@@ -8,14 +8,14 @@ import { useFavorites } from '@/lib/favorites';
 import { toAsciiDigits } from '@/lib/format';
 
 type AuthResponse = { token: string; expires: string; user: AuthUser };
-type Mode = 'login' | 'register' | 'otp';
+type Mode = 'otp' | 'password';
 
 export default function AuthForm() {
   const t = useTranslations('auth');
   const router = useRouter();
   const token = useAuth((s) => s.token);
   const setAuth = useAuth((s) => s.setAuth);
-  const [mode, setMode] = useState<Mode>('login');
+  const [mode, setMode] = useState<Mode>('otp');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -37,7 +37,15 @@ export default function AuthForm() {
   async function finish(res: AuthResponse) {
     setAuth(res.token, res.user);
     await useFavorites.getState().sync(); // merge guest favorites into the account
-    router.replace('/account');
+    // Come back to the page that asked for login (for example /checkout), otherwise the account.
+    let next = '/account';
+    try {
+      const param = new URLSearchParams(window.location.search).get('next');
+      if (param && param.startsWith('/') && !param.startsWith('//')) next = param;
+    } catch {
+      /* ignore */
+    }
+    router.replace(next);
   }
 
   async function requestOtp(phone: string) {
@@ -93,20 +101,13 @@ export default function AuthForm() {
 
     setBusy(true);
     try {
-      const res =
-        mode === 'login'
-          ? await apiFetch<AuthResponse>('/api/auth/login', {
-              method: 'POST',
-              body: JSON.stringify({ login: toAsciiDigits(String(f.get('login') ?? '')).trim(), password: String(f.get('password') ?? '') }),
-            })
-          : await apiFetch<AuthResponse>('/api/auth/register', {
-              method: 'POST',
-              body: JSON.stringify({
-                fullName: String(f.get('fullName') ?? ''),
-                phone: toAsciiDigits(String(f.get('phone') ?? '')).trim(),
-                password: String(f.get('password') ?? ''),
-              }),
-            });
+      const res = await apiFetch<AuthResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          login: toAsciiDigits(String(f.get('login') ?? '')).trim(),
+          password: String(f.get('password') ?? ''),
+        }),
+      });
       await finish(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('error'));
@@ -123,15 +124,14 @@ export default function AuthForm() {
   }
 
   const tabs: { key: Mode; label: string }[] = [
-    { key: 'login', label: t('login') },
-    { key: 'register', label: t('register') },
     { key: 'otp', label: t('otpTab') },
+    { key: 'password', label: t('passwordTab') },
   ];
 
   return (
     <div className="mx-auto max-w-sm">
       <div className="card space-y-4 p-6">
-        <div className="grid grid-cols-3 rounded-lg bg-slate-100 p-1 text-xs sm:text-sm">
+        <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-xs sm:text-sm">
           {tabs.map((x) => (
             <button
               key={x.key}
@@ -145,26 +145,6 @@ export default function AuthForm() {
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
-          {mode === 'register' && (
-            <>
-              <label className="block space-y-1 text-sm">
-                <span>{t('fullName')}</span>
-                <input name="fullName" required className="input" autoComplete="name" />
-              </label>
-              <label className="block space-y-1 text-sm">
-                <span>{t('phone')}</span>
-                <input name="phone" required inputMode="tel" dir="ltr" className="input text-start" placeholder="09123456789" autoComplete="tel" />
-              </label>
-            </>
-          )}
-
-          {mode === 'login' && (
-            <label className="block space-y-1 text-sm">
-              <span>{t('loginName')}</span>
-              <input name="login" required dir="ltr" className="input text-start" autoComplete="username" />
-            </label>
-          )}
-
           {mode === 'otp' && (
             <>
               {otpStep === 'code' ? (
@@ -198,6 +178,7 @@ export default function AuthForm() {
                     autoComplete="tel"
                     defaultValue={otpPhone}
                   />
+                  <span className="block text-xs text-slate-400">{t('otpFirstHint')}</span>
                 </label>
               )}
 
@@ -227,19 +208,18 @@ export default function AuthForm() {
             </>
           )}
 
-          {mode !== 'otp' && (
-            <label className="block space-y-1 text-sm">
-              <span>{t('password')}</span>
-              <input
-                name="password"
-                type="password"
-                required
-                minLength={mode === 'register' ? 8 : undefined}
-                className="input"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              />
-              {mode === 'register' && <span className="text-xs text-slate-400">{t('passwordHint')}</span>}
-            </label>
+          {mode === 'password' && (
+            <>
+              <label className="block space-y-1 text-sm">
+                <span>{t('loginName')}</span>
+                <input name="login" required dir="ltr" className="input text-start" autoComplete="username" />
+              </label>
+              <label className="block space-y-1 text-sm">
+                <span>{t('password')}</span>
+                <input name="password" type="password" required className="input" autoComplete="current-password" />
+              </label>
+              <p className="text-xs text-slate-400">{t('passwordTabHint')}</p>
+            </>
           )}
 
           {info && <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">{info}</p>}
@@ -252,7 +232,7 @@ export default function AuthForm() {
                 ? otpStep === 'phone'
                   ? t('otpSend')
                   : t('otpVerify')
-                : t(mode)}
+                : t('login')}
           </button>
 
           {mode === 'otp' && otpStep === 'code' && (

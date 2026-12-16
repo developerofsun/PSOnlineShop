@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OnShop.Api.Common;
 using OnShop.Domain;
@@ -19,7 +20,7 @@ public class NotifyController(AppDbContext db, ILogger<NotifyController> log) : 
     public record SignupRequest(string? Phone, string? Source);
     public record SignupResponse(bool Ok, string? Message);
 
-    [HttpPost("notify/signup"), AllowAnonymous]
+    [HttpPost("notify/signup"), AllowAnonymous, EnableRateLimiting("signup")]
     public async Task<ActionResult<SignupResponse>> Signup(SignupRequest req, CancellationToken ct)
     {
         var enabled = await db.Settings

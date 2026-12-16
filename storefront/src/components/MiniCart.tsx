@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { formatNumber } from '@/lib/format';
 import { useUi } from '@/lib/ui';
@@ -18,6 +19,7 @@ export default function MiniCart() {
   const open = useUi((s) => s.cartOpen);
   const setOpen = useUi((s) => s.setCartOpen);
   const { items, setQty, remove } = useCart();
+  const token = useAuth((s) => s.token);
   const paymentEnabled = usePaymentEnabled();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -119,8 +121,12 @@ export default function MiniCart() {
                   {t('viewCart')}
                 </Link>
                 {paymentEnabled ? (
-                  <Link href="/checkout" className="btn" onClick={() => setOpen(false)}>
-                    {t('checkout')}
+                  <Link
+                    href={token ? '/checkout' : '/account/login?next=/checkout'}
+                    className="btn"
+                    onClick={() => setOpen(false)}
+                  >
+                    {token ? t('checkout') : tc('login')}
                   </Link>
                 ) : (
                   <span className="btn cursor-not-allowed opacity-50" aria-disabled="true">

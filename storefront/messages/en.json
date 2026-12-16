@@ -156,7 +156,10 @@
     "otpSent": "A verification code was sent to your mobile number.",
     "otpResend": "Send code again",
     "otpResendWait": "Send code again in {seconds} s",
-    "otpChangePhone": "Change number"
+    "otpChangePhone": "Change number",
+    "passwordTab": "Password login",
+    "passwordTabHint": "Only for existing accounts. If you are new, use the SMS code tab; registration happens there.",
+    "otpFirstHint": "New here? The same code creates your account."
   },
   "account": {
     "title": "My account",
@@ -404,7 +407,9 @@
       "postalCodeDigits": "The postal code must contain digits only.",
       "postalCodeLength": "The postal code must be 10 digits (you entered {count}).",
       "location": "The point you picked on the map is not valid; choose it again."
-    }
+    },
+    "loginRequired": "Please sign in to place your order.",
+    "loginRequiredHint": "Your cart is saved. Sign in or register, then you will return to checkout."
   },
   "order": {
     "title": "Order",

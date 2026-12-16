@@ -1,11 +1,12 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { apiFetch, useAuth } from '@/lib/auth';
 import { useFavorites } from '@/lib/favorites';
 import { formatDate, formatNumber, toAsciiDigits } from '@/lib/format';
+import { describePoint } from '@/lib/geocode';
 import type { Address, OrderDetail, OrderListItem, Paged, Payment, Profile } from '@/lib/types';
 import FavoritesView from './FavoritesView';
 import type { LatLng } from './MapPicker';
@@ -297,11 +298,37 @@ function PaymentsTab() {
 function AddressesTab() {
   const t = useTranslations('account');
   const tch = useTranslations('checkout');
+  const locale = useLocale();
   const [list, setList] = useState<Address[] | null>(null);
   const [editing, setEditing] = useState<Address | 'new' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const map = useMapSettings();
   const [pt, setPt] = useState<LatLng | null>(null);
+  const [finding, setFinding] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Picking a point on the map writes the address text (and empty city/province fields) for the customer.
+  async function pickPoint(p: LatLng) {
+    setPt(p);
+    setFinding(true);
+    try {
+      const place = await describePoint(p.lat, p.lng, locale === 'en');
+      const form = formRef.current;
+      if (!form) return;
+      const field = (name: string) => {
+        const el = form.elements.namedItem(name);
+        return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null;
+      };
+      const line = field('line');
+      if (line) line.value = place.text;
+      const city = field('city');
+      if (city && !city.value.trim() && place.city) city.value = place.city;
+      const province = field('province');
+      if (province && !province.value.trim() && place.province) province.value = place.province;
+    } finally {
+      setFinding(false);
+    }
+  }
 
   const startEdit = (a: Address | 'new') => {
     setPt(a !== 'new' && a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng } : null);
@@ -344,7 +371,7 @@ function AddressesTab() {
   if (editing) {
     const a = editing === 'new' ? null : editing;
     return (
-      <form onSubmit={save} className="card space-y-4 p-4">
+      <form ref={formRef} onSubmit={save} className="card space-y-4 p-4">
         <h2 className="font-bold">{a ? t('editAddress') : t('addAddress')}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm">
@@ -378,8 +405,10 @@ function AddressesTab() {
         </label>
         {map.enabled && (
           <div className="space-y-1">
-            <span className="text-sm">{t('mapLocation')}</span>
-            <MapPickerLoader value={pt} onChange={setPt} tileUrl={map.tileUrl} center={{ lat: map.centerLat, lng: map.centerLng }} zoom={map.zoom} height={260} />
+            <span className="text-sm">
+              {t('mapLocation')} {finding && <span className="text-xs text-slate-400">…</span>}
+            </span>
+            <MapPickerLoader value={pt} onChange={(p) => void pickPoint(p)} tileUrl={map.tileUrl} center={{ lat: map.centerLat, lng: map.centerLng }} zoom={map.zoom} height={260} />
           </div>
         )}
         <label className="flex items-center gap-2 text-sm">

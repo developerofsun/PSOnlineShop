@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useEffect, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { describePoint } from '@/lib/geocode';
 import { useLocation } from '@/lib/location';
 import { useUi } from '@/lib/ui';
 import { useMapSettings } from './MapSettings';
@@ -14,6 +15,7 @@ import MapPickerLoader from './MapPickerLoader';
  */
 export default function LocationPrompt() {
   const t = useTranslations('location');
+  const locale = useLocale();
   const map = useMapSettings();
   const saved = useLocation();
   const open = useUi((s) => s.locationOpen);
@@ -22,6 +24,9 @@ export default function LocationPrompt() {
   const [text, setText] = useState('');
   const [geoState, setGeoState] = useState<'idle' | 'busy' | 'error'>('idle');
   const [mounted, setMounted] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const placeSeq = useRef(0);
+  const skipNextGeocode = useRef(false);
   useEffect(() => setMounted(true), []);
 
   // First visit: ask once, unless the customer already chose or pressed "later".
@@ -33,11 +38,30 @@ export default function LocationPrompt() {
   // Every time the dialog opens, start from what is saved.
   useEffect(() => {
     if (!open) return;
-    setPoint(saved.lat != null && saved.lng != null ? { lat: saved.lat, lng: saved.lng } : null);
+    const hasSaved = saved.lat != null && saved.lng != null;
+    setPoint(hasSaved ? { lat: saved.lat!, lng: saved.lng! } : null);
     setText(saved.label);
     setGeoState('idle');
+    // Keep the saved address text until the customer picks a new point.
+    skipNextGeocode.current = hasSaved;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // When the customer picks a point on the map, write the address text for it automatically.
+  useEffect(() => {
+    if (!open || !point) return;
+    if (skipNextGeocode.current) {
+      skipNextGeocode.current = false;
+      return;
+    }
+    const seq = ++placeSeq.current;
+    setFinding(true);
+    void describePoint(point.lat, point.lng, locale === 'en').then((place) => {
+      if (seq !== placeSeq.current) return; // a newer click already started
+      setText(place.text);
+      setFinding(false);
+    });
+  }, [open, point, locale]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +80,9 @@ export default function LocationPrompt() {
 
   function confirm() {
     if (!point) return;
-    saved.set(point.lat, point.lng, text.trim());
+    // The chosen point is always saved with the delivery; the address text is written from the map point.
+    const label = text.trim() || `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+    saved.set(point.lat, point.lng, label);
     setOpen(false);
   }
 
@@ -105,7 +131,7 @@ export default function LocationPrompt() {
         </div>
 
         <label className="mt-3 block space-y-1 text-sm">
-          <span>{t('addressLabel')}</span>
+          <span>{t('addressLabel')} {finding && <span className="text-xs text-slate-400">…</span>}</span>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={200} className="input" placeholder={t('addressHint')} />
         </label>
 

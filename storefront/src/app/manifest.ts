@@ -17,6 +17,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     description,
     lang: 'fa',
     dir: 'rtl',
+    id: '/fa',
     start_url: '/fa',
     scope: '/',
     display: 'standalone',

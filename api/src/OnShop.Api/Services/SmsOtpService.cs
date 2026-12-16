@@ -152,6 +152,12 @@ public class OtpService(AppDbContext db, ISmsSender sms, ILogger<OtpService> log
         if (last is not null && now - last.CreatedAt < ResendCooldown)
             return "کد قبلی فرستاده شده است. لطفاً یک دقیقه بعد دوباره تلاش کنید.";
 
+        // Anti-spam: a phone number may ask for at most 5 codes per hour.
+        var hourAgo = now.AddHours(-1);
+        var recent = await db.OtpCodes.CountAsync(o => o.Phone == phone && o.CreatedAt >= hourAgo, ct);
+        if (recent >= 5)
+            return "تعداد درخواست کد برای این شماره زیاد است. لطفاً یک ساعت دیگر دوباره تلاش کنید.";
+
         // Retire every older unused code for this phone: only the newest code works.
         foreach (var old in await db.OtpCodes.Where(o => o.Phone == phone && o.ConsumedAt == null).ToListAsync(ct))
             old.ConsumedAt = now;

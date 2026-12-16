@@ -1,7 +1,10 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using OnShop.Domain;
 using Microsoft.Extensions.FileProviders;
@@ -111,6 +114,53 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(config.GetSection("Cors:Origins").Get<string[]>() ?? [])
     .AllowAnyHeader().AllowAnyMethod()));
 
+// Real client IP through the storefront proxy: the rate limiter partitions by IP, and without this
+// every request would look like it came from the proxy's own address.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
+// Anti-spam: every form endpoint has a fixed-window limit per IP, plus a general cap on /api.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+        await ctx.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            error = "درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید."
+        }, ct);
+    };
+
+    static string Ip(HttpContext ctx) => ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    static RateLimitPartition<string> Fixed(string name, HttpContext ctx, int permit, TimeSpan window) =>
+        RateLimitPartition.GetFixedWindowLimiter($"{name}:{Ip(ctx)}", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = permit,
+            Window = window,
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        });
+
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+        ctx.Request.Path.StartsWithSegments("/api")
+            ? Fixed("api", ctx, 300, TimeSpan.FromMinutes(1))
+            : RateLimitPartition.GetNoLimiter("none"));
+
+    o.AddPolicy("otp-request", ctx => Fixed("otp-request", ctx, 5, TimeSpan.FromMinutes(10)));
+    o.AddPolicy("otp-verify", ctx => Fixed("otp-verify", ctx, 15, TimeSpan.FromMinutes(5)));
+    o.AddPolicy("login", ctx => Fixed("login", ctx, 15, TimeSpan.FromMinutes(5)));
+    o.AddPolicy("register", ctx => Fixed("register", ctx, 5, TimeSpan.FromHours(1)));
+    o.AddPolicy("orders", ctx => Fixed("orders", ctx, 10, TimeSpan.FromMinutes(5)));
+    o.AddPolicy("reviews", ctx => Fixed("reviews", ctx, 5, TimeSpan.FromMinutes(10)));
+    o.AddPolicy("assistant", ctx => Fixed("assistant", ctx, 30, TimeSpan.FromMinutes(1)));
+    o.AddPolicy("signup", ctx => Fixed("signup", ctx, 5, TimeSpan.FromMinutes(10)));
+});
+
 builder.Services.AddControllers().AddJsonOptions(o =>
     o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 // Validation failures come back as {error} with a readable message instead of ASP.NET's technical ProblemDetails.
@@ -176,6 +226,8 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable"
 });
 
+app.UseForwardedHeaders();
+app.UseRateLimiter();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -202,6 +254,7 @@ static string FriendlyStatusMessage(int status) => status switch
     413 => "حجم اطلاعات ارسال‌شده بیش از حد مجاز است.",
     415 => "فرمت فایل یا اطلاعات ارسالی پشتیبانی نمی‌شود.",
     422 => "اطلاعات ارسال‌شده نامعتبر است.",
+    423 => "حساب کاربری غیرفعال یا موقتاً قفل شده است. لطفاً کمی بعد دوباره تلاش کنید.",
     429 => "درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.",
     >= 500 => "خطای داخلی سرور. لطفاً کمی بعد دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.",
     _ => "درخواست انجام نشد. لطفاً دوباره تلاش کنید.",

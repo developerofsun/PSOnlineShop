@@ -1,11 +1,13 @@
 /* Hand-written service worker: no external libraries, no remote requests.
- * - Static assets (/_next/static, icons): cache-first
- * - Pages and images: network-first, falling back to cache, then to /offline.html
+ * - Build assets (/_next/static) and icons: cache-first (their names change on every build)
+ * - Pages (navigations): always from the network, never cached, so a new deploy is shown at once.
+ *   When the network is down, /offline.html is shown.
+ * - Uploaded images: network-first with a cached copy for offline.
  * - API (/backend/*) and non-GET requests are never cached (cart/checkout/payment must be live).
  */
-const VERSION = 'v1';
+const VERSION = 'v3';
 const STATIC_CACHE = `onshop-static-${VERSION}`;
-const PAGE_CACHE = `onshop-pages-${VERSION}`;
+const IMAGE_CACHE = `onshop-images-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
@@ -22,10 +24,15 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => ![STATIC_CACHE, PAGE_CACHE].includes(k)).map((k) => caches.delete(k))),
+        Promise.all(keys.filter((k) => ![STATIC_CACHE, IMAGE_CACHE].includes(k)).map((k) => caches.delete(k))),
       )
       .then(() => self.clients.claim()),
   );
+});
+
+// The page can ask the waiting worker to take over immediately (after an update).
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -34,7 +41,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // never touch cross-origin requests
-  if (url.pathname.startsWith('/backend/')) return; // live API only
+  if (url.pathname.startsWith('/backend/') || url.pathname.startsWith('/api/')) return; // live API only
 
   // Cache-first for immutable build assets and icons
   if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
@@ -43,8 +50,10 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            const copy = res.clone();
-            caches.open(STATIC_CACHE).then((c) => c.put(req, copy));
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(STATIC_CACHE).then((c) => c.put(req, copy));
+            }
             return res;
           }),
       ),
@@ -52,23 +61,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for pages (navigations) and uploaded images
-  if (req.mode === 'navigate' || url.pathname.startsWith('/uploads/')) {
+  // Pages: network only. No HTML is cached, so a new version of the app always loads after a deploy.
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    return;
+  }
+
+  // Uploaded images: network-first, falling back to the cached copy when offline.
+  if (url.pathname.startsWith('/uploads/')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(PAGE_CACHE).then((c) => c.put(req, copy));
+            caches.open(IMAGE_CACHE).then((c) => c.put(req, copy));
           }
           return res;
         })
-        .catch(async () => {
-          const hit = await caches.match(req);
-          if (hit) return hit;
-          if (req.mode === 'navigate') return caches.match(OFFLINE_URL);
-          return Response.error();
-        }),
+        .catch(async () => (await caches.match(req)) || Response.error()),
     );
   }
 });

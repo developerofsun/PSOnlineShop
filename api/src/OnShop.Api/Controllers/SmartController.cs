@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using OnShop.Api.Services;
 
 namespace OnShop.Api.Controllers;
@@ -24,7 +25,7 @@ public class SmartController(RecommendationService recommendations, IAssistantBr
         return recommendations.BuildAsync(UserId, ids, lang, limit);
     }
 
-    [HttpPost("api/assistant")]
+    [HttpPost("api/assistant"), EnableRateLimiting("assistant")]
     public async Task<ActionResult<AssistantReply>> Ask(AssistantRequest req)
     {
         var message = (req.Message ?? "").Trim();

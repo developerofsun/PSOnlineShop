@@ -66,13 +66,26 @@ export default function CheckoutForm() {
     };
   }, []);
 
-  // Guests: the address typed next to the map pin becomes the default address text.
+  // A new customer with no saved address: use the delivery point/address picked on the map.
   useEffect(() => {
-    if (!mounted || token || !loc.label) return;
+    if (!mounted || !token || !loc.label) return;
     setPrefill((p) => (p.address ? p : { ...p, address: loc.label }));
     setFormKey((k) => k + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted]);
+  }, [mounted, token]);
+
+  // When the customer picks a new point on the map, update the address box if they did not change it.
+  const lastLocLabel = useRef('');
+  useEffect(() => {
+    if (!mounted || !loc.label) return;
+    const el = formRef.current?.elements.namedItem('address');
+    if (el instanceof HTMLTextAreaElement && (!el.value.trim() || el.value === lastLocLabel.current)) {
+      el.value = loc.label;
+      clearField('address');
+    }
+    lastLocLabel.current = loc.label;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, loc.lat, loc.lng, loc.label]);
 
   // Logged-in customers: load saved addresses and prefill the default one.
   useEffect(() => {
@@ -83,7 +96,9 @@ export default function CheckoutForm() {
         const def = list.find((a) => a.isDefault) ?? list[0];
         if (def) applyAddress(def);
         else if (user) {
-          setPrefill({ ...EMPTY, fullName: user.fullName, phone: user.phone ?? '' });
+          // Keep the address text already written from the chosen map point (if any).
+          const picked = useLocation.getState();
+          setPrefill({ ...EMPTY, fullName: user.fullName, phone: user.phone ?? '', address: picked.label });
           setFormKey((k) => k + 1);
         }
       })
@@ -116,6 +131,22 @@ export default function CheckoutForm() {
   }
 
   if (!mounted) return <p className="text-slate-500">{tc('loading')}</p>;
+  if (!token) {
+    return (
+      <div className="card mx-auto max-w-md space-y-3 p-6 text-center">
+        <p className="font-medium">{t('loginRequired')}</p>
+        <p className="text-sm text-slate-500">{t('loginRequiredHint')}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link href="/account/login?next=/checkout" className="btn">
+            {ta('login')}
+          </Link>
+          <Link href="/cart" className="btn-outline">
+            {tc('cart')}
+          </Link>
+        </div>
+      </div>
+    );
+  }
   if (items.length === 0) {
     return (
       <Link href="/products" className="btn">
@@ -175,8 +206,9 @@ export default function CheckoutForm() {
             address,
             postalCode,
             note: String(f.get('note') ?? '') || null,
-            lat: map.enabled ? loc.lat : null,
-            lng: map.enabled ? loc.lng : null,
+            // The selected delivery point is always stored on the order (null only if never picked).
+            lat: loc.lat,
+            lng: loc.lng,
           },
         }),
       });
@@ -407,13 +439,7 @@ export default function CheckoutForm() {
             {formatNumber(subtotal, locale)} {tc('currency')}
           </span>
         </div>
-        {!token && (
-          <p className="text-xs text-slate-500">
-            <Link href="/account/login" className="text-brand-600 hover:underline">
-              {ta('loginToSave')}
-            </Link>
-          </p>
-        )}
+
       </aside>
     </div>
   );

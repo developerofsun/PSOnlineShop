@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OnShop.Api.Common;
 using OnShop.Api.Contracts;
@@ -15,10 +16,12 @@ namespace OnShop.Api.Controllers;
 public class OrdersController(
     AppDbContext db, PaymentGatewayResolver gateways, IConfiguration config, ILogger<OrdersController> log) : ControllerBase
 {
-    // ---------- Checkout (guest or logged in) ----------
-    [HttpPost("orders"), AllowAnonymous]
+    // ---------- Checkout (logged-in customers only) ----------
+    [HttpPost("orders"), Authorize, EnableRateLimiting("orders")]
     public async Task<ActionResult<CheckoutResponse>> Checkout(CheckoutRequest req, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated != true || !int.TryParse(User.FindFirst("sub")?.Value, out var customerId))
+            return Unauthorized(new { error = "برای ثبت سفارش ابتدا وارد حساب کاربری خود شوید." });
         if (req.Items is null || req.Items.Count == 0) return BadRequest(new { error = "سبد خرید خالی است." });
 
         if (req.Items.Count > 100 || req.Items.Any(i => i.Quantity is < 1 or > 100))
@@ -82,10 +85,9 @@ public class OrdersController(
             Number = NewNumber(),
             Locale = req.Locale is not null && Languages.Supported.Contains(req.Locale) ? req.Locale : Languages.Default,
             FullName = c.FullName.Trim(), Phone = phone, Province = c.Province.Trim(), City = c.City.Trim(),
-            Address = c.Address.Trim(), PostalCode = postal, Note = c.Note, Lat = c.Lat, Lng = c.Lng
+            Address = c.Address.Trim(), PostalCode = postal, Note = c.Note, Lat = c.Lat, Lng = c.Lng,
+            UserId = customerId
         };
-        if (User.Identity?.IsAuthenticated == true && int.TryParse(User.FindFirst("sub")?.Value, out var uid))
-            order.UserId = uid;
 
         foreach (var p in products)
         {

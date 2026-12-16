@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Form, Input, InputNumber, Select, Switch } from 'antd';
+import { Alert, App, Button, Card, Form, Input, InputNumber, Select, Switch, Tabs } from 'antd';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import ColorField from '../components/ColorField';
@@ -104,6 +104,7 @@ export default function SettingsPage() {
   const qc = useQueryClient();
   const [form] = Form.useForm<Values>();
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState('general');
 
   const { data } = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Record<string, string | null>>('/api/admin/settings') });
   const { data: pay } = useQuery({
@@ -236,7 +237,31 @@ export default function SettingsPage() {
         <h1>تنظیمات</h1>
       </div>
       {!canEdit && <Alert type="info" showIcon message="شما اجازه‌ی تغییر تنظیمات را ندارید." style={{ marginBottom: 16 }} />}
-      <Form form={form} layout="vertical" onFinish={onFinish} disabled={!canEdit} style={{ maxWidth: 680 }}>
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        items={[
+          { key: 'general', label: 'اطلاعات سایت' },
+          { key: 'header', label: 'هدر، نوار بالا و لودر' },
+          { key: 'shop', label: 'فروشگاه و امکانات' },
+          { key: 'map', label: 'نقشه و آدرس' },
+          { key: 'payment', label: 'پرداخت و درگاه' },
+          { key: 'sms', label: 'پیامک (آسانک)' },
+          { key: 'ai', label: 'هوش مصنوعی تصویر' },
+          { key: 'other', label: 'آزمایشی و نظرات' },
+        ]}
+      />
+      {tab === 'sms' ? (
+        <div style={{ maxWidth: 860 }}>
+          <SmsSettingsCard canEdit={canEdit} />
+        </div>
+      ) : tab === 'ai' ? (
+        <div style={{ maxWidth: 860 }}>
+          <ImageAiSettingsCard canEdit={canEdit} />
+        </div>
+      ) : (
+      <Form form={form} layout="vertical" onFinish={onFinish} disabled={!canEdit} style={{ maxWidth: 860 }}>
+        <div style={{ display: tab === 'general' ? 'block' : 'none' }}>
         <Card title="اطلاعات سایت" style={{ marginBottom: 16 }}>
           <Form.Item
             name="site.logo_url"
@@ -287,7 +312,9 @@ export default function SettingsPage() {
             <Input.TextArea rows={2} dir="ltr" />
           </Form.Item>
         </Card>
+        </div>
 
+        <div style={{ display: tab === 'header' ? 'block' : 'none' }}>
         <Card title="هدر سایت (اندازه و ظاهر)" style={{ marginBottom: 16 }}>
           <div
             className="hdr-preview"
@@ -503,7 +530,9 @@ export default function SettingsPage() {
             <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
           </Form.Item>
         </Card>
+        </div>
 
+        <div style={{ display: tab === 'shop' ? 'block' : 'none' }}>
         <Card title="فروشگاه" style={{ marginBottom: 16 }}>
           <Form.Item name="shop.shipping_cost" label="هزینه ثابت ارسال (تومان)">
             <InputNumber min={0} style={{ width: '100%' }} />
@@ -541,7 +570,9 @@ export default function SettingsPage() {
             <Switch checkedChildren="روشن" unCheckedChildren="خاموش" />
           </Form.Item>
         </Card>
+        </div>
 
+        <div style={{ display: tab === 'map' ? 'block' : 'none' }}>
         <Card title="آدرس تحویل روی نقشه (OpenStreetMap)" style={{ marginBottom: 16 }}>
           <Form.Item
             name="site.map_enabled"
@@ -579,7 +610,9 @@ export default function SettingsPage() {
             </Form.Item>
           </div>
         </Card>
+        </div>
 
+        <div style={{ display: tab === 'payment' ? 'block' : 'none' }}>
         <Card title="پرداخت و فروش" style={{ marginBottom: 16 }}>
           <Form.Item
             name="site.payment_enabled"
@@ -710,7 +743,9 @@ export default function SettingsPage() {
             }
           />
         </Card>
+        </div>
 
+        <div style={{ display: tab === 'other' ? 'block' : 'none' }}>
         <Card title="حالت آزمایشی (نسخه نمایشی)" style={{ marginBottom: 16 }}>
           <Form.Item
             name="site.test_mode_enabled"
@@ -742,17 +777,14 @@ export default function SettingsPage() {
             <Switch />
           </Form.Item>
         </Card>
+        </div>
 
         <Button type="primary" htmlType="submit" loading={saving}>
           ذخیره تنظیمات
         </Button>
         <div style={{ height: 16 }} />
       </Form>
-
-      <div style={{ maxWidth: 680 }}>
-        <SmsSettingsCard canEdit={canEdit} />
-        <ImageAiSettingsCard canEdit={canEdit} />
-      </div>
+      )}
     </>
   );
 }
