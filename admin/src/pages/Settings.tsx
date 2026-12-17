@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import ColorField from '../components/ColorField';
 import ImageAiSettingsCard from '../components/ImageAiSettingsCard';
 import ImageUpload from '../components/ImageUpload';
+import MailSettingsCard from '../components/MailSettingsCard';
 import SmsSettingsCard from '../components/SmsSettingsCard';
 import { useAuth } from '../lib/auth';
 import { toAscii } from '../lib/format';
@@ -247,6 +248,7 @@ export default function SettingsPage() {
           { key: 'map', label: 'نقشه و آدرس' },
           { key: 'payment', label: 'پرداخت و درگاه' },
           { key: 'sms', label: 'پیامک (آسانک)' },
+          { key: 'mail', label: 'ایمیل (SMTP)' },
           { key: 'ai', label: 'هوش مصنوعی تصویر' },
           { key: 'other', label: 'آزمایشی و نظرات' },
         ]}
@@ -254,6 +256,10 @@ export default function SettingsPage() {
       {tab === 'sms' ? (
         <div style={{ maxWidth: 860 }}>
           <SmsSettingsCard canEdit={canEdit} />
+        </div>
+      ) : tab === 'mail' ? (
+        <div style={{ maxWidth: 860 }}>
+          <MailSettingsCard canEdit={canEdit} />
         </div>
       ) : tab === 'ai' ? (
         <div style={{ maxWidth: 860 }}>

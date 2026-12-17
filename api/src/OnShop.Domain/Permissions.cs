@@ -17,6 +17,7 @@ public static class Permissions
     public const string UsersManage = "users.manage";
     public const string RolesManage = "roles.manage";
     public const string SettingsManage = "settings.manage";
+    public const string MailManage = "mail.manage";
 
     public record Definition(string Key, string Group, string Label);
 
@@ -31,6 +32,7 @@ public static class Permissions
         new(UsersManage, "کاربران", "مدیریت کاربران"),
         new(RolesManage, "کاربران", "مدیریت نقش‌ها و دسترسی‌ها"),
         new(SettingsManage, "سیستم", "تنظیمات سایت"),
+        new(MailManage, "سیستم", "مدیریت صندوق ایمیل"),
     ];
 
     public static readonly string[] Keys = All.Select(p => p.Key).ToArray();

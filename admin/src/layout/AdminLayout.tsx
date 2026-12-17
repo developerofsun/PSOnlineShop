@@ -3,6 +3,7 @@ import {
   DashboardOutlined,
   FileTextOutlined,
   LogoutOutlined,
+  MailOutlined,
   NotificationOutlined,
   PictureOutlined,
   CommentOutlined,
@@ -110,6 +111,7 @@ export default function AdminLayout() {
           }
         : null,
 
+      can('mail.manage') ? { key: '/mail', icon: <MailOutlined />, label: <Link to="/mail">صندوق ایمیل</Link> } : null,
       can('settings.manage') ? { key: '/notify', icon: <NotificationOutlined />, label: <Link to="/notify">اعلان‌ها</Link> } : null,
       can('settings.manage') ? { key: '/settings', icon: <SettingOutlined />, label: <Link to="/settings">تنظیمات</Link> } : null,
     ];

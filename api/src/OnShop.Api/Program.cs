@@ -51,6 +51,11 @@ builder.Services.AddScoped<IClaimsTransformation, PermissionClaimsTransformation
 builder.Services.AddScoped<SmsSettingsStore>();
 builder.Services.AddHttpClient<ISmsSender, AsanakSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<OtpService>();
+// Mail (phase 1: SMTP send with a database queue). Settings live in Admin → Settings → Mail; appsettings is the fallback.
+builder.Services.AddScoped<MailSettingsStore>();
+builder.Services.AddScoped<IMailSender, SmtpMailSender>();
+builder.Services.AddScoped<MailQueueService>();
+builder.Services.AddHostedService<MailQueueBackgroundService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<IAssistantBrain, RuleBasedAssistant>(); // swap for a local-LLM implementation later

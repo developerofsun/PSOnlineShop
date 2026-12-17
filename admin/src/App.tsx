@@ -10,6 +10,7 @@ import CategoriesPage from './pages/Categories';
 import DashboardPage from './pages/Dashboard';
 import FooterDesignerPage from './pages/FooterDesigner';
 import LoginPage from './pages/Login';
+import MailInboxPage from './pages/MailInbox';
 import MediaPage from './pages/Media';
 import NotifyPage from './pages/Notify';
 import OrdersPage from './pages/Orders';
@@ -44,6 +45,7 @@ function Home() {
     ['/users', ['users.manage']],
     ['/roles', ['roles.manage']],
     ['/media', ['media.manage']],
+    ['/mail', ['mail.manage']],
     ['/settings', ['settings.manage']],
   ];
   const target = first.find(([, perms]) => can(...perms));
@@ -92,6 +94,7 @@ export default function App() {
 
             <Route path="users" element={<Guard perm="users.manage"><UsersPage /></Guard>} />
             <Route path="roles" element={<Guard perm="roles.manage"><RolesPage /></Guard>} />
+            <Route path="mail" element={<Guard perm="mail.manage"><MailInboxPage /></Guard>} />
             <Route path="settings" element={<Guard perm="settings.manage"><SettingsPage /></Guard>} />
             <Route path="notify" element={<Guard perm="settings.manage"><NotifyPage /></Guard>} />
           </Route>

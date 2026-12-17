@@ -39,6 +39,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ProductSyncRun> ProductSyncRuns => Set<ProductSyncRun>();
     public DbSet<Shop3dUsage> Shop3dUsages => Set<Shop3dUsage>();
     public DbSet<NotifySignup> NotifySignups => Set<NotifySignup>();
+    public DbSet<MailMessage> MailMessages => Set<MailMessage>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -172,6 +173,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.HasKey(s => s.Key);
             e.Property(s => s.Key).HasMaxLength(128);
+        });
+
+        b.Entity<MailMessage>(e =>
+        {
+            // The queue asks for waiting rows whose time has come; the admin lists newest first.
+            e.HasIndex(m => new { m.Status, m.NextAttemptAt });
+            e.HasIndex(m => m.CreatedAt);
+            // The inbox lists received mail newest first.
+            e.HasIndex(m => new { m.Direction, m.CreatedAt });
+            e.Property(m => m.Direction).HasMaxLength(8);
+            e.Property(m => m.Status).HasMaxLength(16);
+            e.Property(m => m.From).HasMaxLength(1000);
+            e.Property(m => m.To).HasMaxLength(1000);
+            e.Property(m => m.Cc).HasMaxLength(1000);
+            e.Property(m => m.Bcc).HasMaxLength(1000);
+            e.Property(m => m.Subject).HasMaxLength(500);
+            e.Property(m => m.MessageId).HasMaxLength(256);
+            e.Property(m => m.Error).HasMaxLength(2000);
         });
 
         b.Entity<NotifySignup>(e =>

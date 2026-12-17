@@ -27,7 +27,7 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
     [HttpGet("api/admin/settings"), Authorize(Policy = Permissions.SettingsManage)]
     public async Task<Dictionary<string, string?>> All()
         => await db.Settings.AsNoTracking()
-            .Where(s => !s.Key.StartsWith("payment.") && !s.Key.StartsWith("ai.") && !s.Key.StartsWith("sms."))
+            .Where(s => !s.Key.StartsWith("payment.") && !s.Key.StartsWith("ai.") && !s.Key.StartsWith("sms.") && !s.Key.StartsWith("mail."))
             .ToDictionaryAsync(s => s.Key, s => s.Value);
 
     [HttpPut("api/admin/settings"), Authorize(Policy = Permissions.SettingsManage)]
@@ -47,6 +47,10 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
         // SMS keys hold the SMS panel password; they are written only by /api/admin/sms.
         if (values.Keys.Any(Services.SmsKeys.IsReserved))
             return BadRequest(new { error = "تنظیمات پیامک فقط از بخش «پیامک» ذخیره می‌شود." });
+
+        // Mail keys hold the SMTP password; they are written only by /api/admin/mail.
+        if (values.Keys.Any(Services.MailKeys.IsReserved))
+            return BadRequest(new { error = "تنظیمات ایمیل فقط از بخش «ایمیل» ذخیره می‌شود." });
 
         // Logo: only a local upload (or empty). Minutes: a whole number 0..1440 (0 = unlimited).
         if (values.TryGetValue("site.logo_url", out var logo) && !Common.Text.IsLocalImage(logo))
