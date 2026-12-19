@@ -6,11 +6,11 @@ export default function Footer({ siteName, text, logoUrl = null }: { siteName: s
   const t = useTranslations('footer');
   const tc = useTranslations('common');
 
-  const col = 'space-y-2 text-sm text-slate-600';
+  const col = 'space-y-2 text-sm text-[color:var(--footer-fg,#5c584f)]';
   const link = 'hover:text-brand-700 hover:underline';
 
   return (
-    <footer className="mt-12 border-t border-slate-200 bg-slate-100 text-slate-600">
+    <footer className="mt-12 border-t border-slate-200 bg-[color:var(--footer-bg,#f1efea)] text-[color:var(--footer-fg,#5c584f)] [&_h3]:text-[color:var(--footer-fg,#1f1e1a)]">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
           {logoUrl ? (
@@ -19,11 +19,11 @@ export default function Footer({ siteName, text, logoUrl = null }: { siteName: s
           ) : (
             <p className="font-display text-2xl text-brand-700">{siteName}</p>
           )}
-          <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{text || t('about')}</p>
+          <p className="whitespace-pre-line text-sm leading-7 text-[color:var(--footer-fg,#5c584f)]">{text || t('about')}</p>
         </div>
 
         <div>
-          <h3 className="mb-3 font-semibold text-slate-900">{t('shop')}</h3>
+          <h3 className="mb-3 font-semibold">{t('shop')}</h3>
           <ul className={col}>
             <li>
               <Link href="/products" className={link}>
@@ -44,7 +44,7 @@ export default function Footer({ siteName, text, logoUrl = null }: { siteName: s
         </div>
 
         <div>
-          <h3 className="mb-3 font-semibold text-slate-900">{t('customer')}</h3>
+          <h3 className="mb-3 font-semibold">{t('customer')}</h3>
           <ul className={col}>
             <li>
               <Link href="/account" className={link}>
@@ -65,7 +65,7 @@ export default function Footer({ siteName, text, logoUrl = null }: { siteName: s
         </div>
 
         <div>
-          <h3 className="mb-3 font-semibold text-slate-900">{t('why')}</h3>
+          <h3 className="mb-3 font-semibold">{t('why')}</h3>
           <ul className={col}>
             <li>{t('fresh')}</li>
             <li>{t('fast')}</li>
@@ -73,7 +73,7 @@ export default function Footer({ siteName, text, logoUrl = null }: { siteName: s
           </ul>
         </div>
       </div>
-      <div className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+      <div className="border-t border-slate-200 py-4 text-center text-xs text-[color:var(--footer-fg,#78736a)]">
         © {siteName} — {tc('footer')}
       </div>
     </footer>

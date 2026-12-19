@@ -1,9 +1,10 @@
-import { DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Switch, Tabs, Upload } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ImageEditorModal, { MAX_BULK_IMAGES } from '../components/ImageEditorModal';
+import MediaLibraryModal from '../components/MediaLibraryModal';
 import { api } from '../lib/api';
 import { fileFromImageUrl } from '../lib/imageFile';
 import { LANGS, type CategoryItem, type ProductDetail, type ProductTranslation } from '../lib/types';
@@ -29,6 +30,7 @@ export default function ProductEditPage() {
   const [images, setImages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<File[] | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   /** Index of the existing picture being re-edited; null = newly picked files are appended. */
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
 
@@ -198,8 +200,17 @@ export default function ProductEditPage() {
                 >
                   <Button icon={<UploadOutlined />}>آپلود و ویرایش (حداکثر {MAX_BULK_IMAGES})</Button>
                 </Upload>
+                <Button icon={<PictureOutlined />} onClick={() => setGalleryOpen(true)}>
+                  انتخاب از گالری
+                </Button>
               </Space>
             </Card>
+            <MediaLibraryModal
+              open={galleryOpen}
+              onClose={() => setGalleryOpen(false)}
+              multiple
+              onPick={(urls) => setImages((prev) => [...prev, ...urls.filter((u) => !prev.includes(u))])}
+            />
             <ImageEditorModal
               files={editing}
               onClose={() => {

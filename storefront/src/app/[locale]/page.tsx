@@ -3,6 +3,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 import Recommendations from '@/components/Recommendations';
 import StoriesSection from '@/components/StoriesSection';
 import { apiGet } from '@/lib/api';
+import { parseSectionColors } from '@/lib/sectionStyle';
 import type { BlockDto, CategoryItem, ProductsResult, PublicPage } from '@/lib/types';
 
 export const dynamic = 'force-dynamic'; // data is cached per-request via fetch revalidate, not at build time
@@ -15,6 +16,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // Not cached: a block added in the admin must show on the next reload, not up to 30 seconds later.
   const home = await apiGet<PublicPage>(`/api/content/home?lang=${locale}`, 0);
   let blocks: BlockDto[] = home?.blocks ?? [];
+  // Site-wide section colours (Settings → section colours); empty settings keep the built-in look.
+  const settings = await apiGet<Record<string, string | null>>('/api/settings/public', 30);
+  const section = parseSectionColors(settings);
 
   // 2) Otherwise build a sensible grocery home from the catalog itself.
   if (blocks.length === 0) {
@@ -34,7 +38,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <div className="space-y-8">
       {/* Stories on top, managed in the admin (Content → Stories) */}
       <StoriesSection locale={locale} />
-      <BlockRenderer blocks={blocks} />
+      <BlockRenderer blocks={blocks} sectionBackground={section.sectionBg} sectionForeground={section.sectionFg} />
       {/* Personalized rows: buy again / for you / popular */}
       <Recommendations />
     </div>

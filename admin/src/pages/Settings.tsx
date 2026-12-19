@@ -73,6 +73,19 @@ type Values = {
   'site.loader_bg_color': string;
   'site.loader_text_color': string;
   'site.loader_accent_color': string;
+  'site.color_page_bg': string;
+  'site.color_page_fg': string;
+  'site.color_section_bg': string;
+  'site.color_section_fg': string;
+  'site.color_card_bg': string;
+  'site.color_card_fg': string;
+  'site.color_dock_bg': string;
+  'site.color_dock_fg': string;
+  'site.color_dock_active': string;
+  'site.color_timer_bg': string;
+  'site.color_timer_fg': string;
+  'site.color_footer_bg': string;
+  'site.color_footer_fg': string;
   'payment.gateway': string;
   'payment.customer_choice': boolean;
   'payment.zarinpal.merchant_id': string;
@@ -202,6 +215,19 @@ export default function SettingsPage() {
       'site.loader_bg_color': data['site.loader_bg_color'] || '#ffffff',
       'site.loader_text_color': data['site.loader_text_color'] || '#134f21',
       'site.loader_accent_color': data['site.loader_accent_color'] || '#28a745',
+      'site.color_page_bg': data['site.color_page_bg'] || '#fefdfb',
+      'site.color_page_fg': data['site.color_page_fg'] || '#2f2d28',
+      'site.color_section_bg': data['site.color_section_bg'] ?? '',
+      'site.color_section_fg': data['site.color_section_fg'] ?? '',
+      'site.color_card_bg': data['site.color_card_bg'] || '#ffffff',
+      'site.color_card_fg': data['site.color_card_fg'] || '#2f2d28',
+      'site.color_dock_bg': data['site.color_dock_bg'] || '#ffffff',
+      'site.color_dock_fg': data['site.color_dock_fg'] || '#78736a',
+      'site.color_dock_active': data['site.color_dock_active'] || '#208a39',
+      'site.color_timer_bg': data['site.color_timer_bg'] ?? '',
+      'site.color_timer_fg': data['site.color_timer_fg'] ?? '',
+      'site.color_footer_bg': data['site.color_footer_bg'] || '#f1efea',
+      'site.color_footer_fg': data['site.color_footer_fg'] || '#5c584f',
     });
   }, [data, form]);
 
@@ -260,6 +286,7 @@ export default function SettingsPage() {
         items={[
           { key: 'general', label: 'اطلاعات سایت' },
           { key: 'header', label: 'هدر، نوار بالا و لودر' },
+          { key: 'colors', label: 'رنگ بخش‌ها' },
           { key: 'shop', label: 'فروشگاه و امکانات' },
           { key: 'map', label: 'نقشه و آدرس' },
           { key: 'payment', label: 'پرداخت و درگاه' },
@@ -551,6 +578,111 @@ export default function SettingsPage() {
           >
             <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
           </Form.Item>
+        </Card>
+        </div>
+
+        <div style={{ display: tab === 'colors' ? 'block' : 'none' }}>
+        <Card title="رنگ پس‌زمینه و متن بخش‌های سایت" style={{ marginBottom: 16 }}>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="برای هر بخش سایت، رنگ پس‌زمینه و رنگ متن را جدا تعیین کنید. رنگ هدر در تب «هدر، نوار بالا و لودر» و رنگ هر بلوک در صفحه‌ی ویرایش صفحه تعیین می‌شود؛ اگر بلوک رنگ خودش را داشته باشد، همان نمایش داده می‌شود."
+          />
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>صفحه‌ی سایت</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item name="site.color_page_bg" label="رنگ پس‌زمینه صفحه">
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.color_page_fg" label="رنگ متن صفحه">
+              <ColorField />
+            </Form.Item>
+          </div>
+
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>همه‌ی بخش‌های صفحه (بلوک‌ها)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item
+              name="site.color_section_bg"
+              label="رنگ پس‌زمینه بخش‌ها"
+              extra={
+                <Button size="small" onClick={() => form.setFieldsValue({ 'site.color_section_bg': '' })}>
+                  پیش‌فرض (بدون رنگ)
+                </Button>
+              }
+            >
+              <ColorField />
+            </Form.Item>
+            <Form.Item
+              name="site.color_section_fg"
+              label="رنگ متن بخش‌ها"
+              extra={
+                <Button size="small" onClick={() => form.setFieldsValue({ 'site.color_section_fg': '' })}>
+                  پیش‌فرض (بدون رنگ)
+                </Button>
+              }
+            >
+              <ColorField />
+            </Form.Item>
+          </div>
+
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>کارت محصول</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item name="site.color_card_bg" label="رنگ پس‌زمینه کارت محصول">
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.color_card_fg" label="رنگ نام محصول">
+              <ColorField />
+            </Form.Item>
+          </div>
+
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>منوی پایین موبایل</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item name="site.color_dock_bg" label="رنگ پس‌زمینه منوی پایین">
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.color_dock_fg" label="رنگ آیکون و متن">
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.color_dock_active" label="رنگ تب انتخاب‌شده">
+              <ColorField />
+            </Form.Item>
+          </div>
+
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>تایمر تخفیف (پیش‌فرض همه‌ی بخش‌ها)</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item
+              name="site.color_timer_bg"
+              label="رنگ پس‌زمینه تایمر"
+              extra={
+                <Button size="small" onClick={() => form.setFieldsValue({ 'site.color_timer_bg': '' })}>
+                  پیش‌فرض (گرادیان سبز)
+                </Button>
+              }
+            >
+              <ColorField />
+            </Form.Item>
+            <Form.Item
+              name="site.color_timer_fg"
+              label="رنگ متن تایمر"
+              extra={
+                <Button size="small" onClick={() => form.setFieldsValue({ 'site.color_timer_fg': '' })}>
+                  پیش‌فرض (سفید)
+                </Button>
+              }
+            >
+              <ColorField />
+            </Form.Item>
+          </div>
+
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>فوتر</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item name="site.color_footer_bg" label="رنگ پس‌زمینه فوتر">
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.color_footer_fg" label="رنگ متن فوتر">
+              <ColorField />
+            </Form.Item>
+          </div>
         </Card>
         </div>
 

@@ -85,7 +85,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
           >
             <SmartLink href={s.linkUrl} className="block h-full w-full">
               <div
-                className={`flex h-full w-full items-center bg-cover bg-center ${showFlat ? FLAT[i % FLAT.length] : ''}`}
+                className={`flex h-full w-full items-center bg-contain bg-center bg-no-repeat md:bg-cover ${showFlat ? FLAT[i % FLAT.length] : ''}`}
                 style={{
                   ...(hasImage ? { backgroundImage: `url(${JSON.stringify(s.imageUrl)})` } : {}),
                   ...(flatColor ? { backgroundColor: flatColor } : {}),

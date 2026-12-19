@@ -1,4 +1,4 @@
-import { DeleteOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import { App, Button, Upload } from 'antd';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { fileFromImageUrl } from '../lib/imageFile';
 import type { Media } from '../lib/types';
 import ImageEditorModal from './ImageEditorModal';
+import MediaLibraryModal from './MediaLibraryModal';
 
 /** Form-compatible (value/onChange) single image picker that uploads to the local media library and can edit the picture. */
 export default function ImageUpload({
@@ -24,6 +25,7 @@ export default function ImageUpload({
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<File[] | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const box: CSSProperties = preview === 'square' ? { width: 72, height: 72 } : { width: 120, height: 68 };
 
   async function upload(file: File) {
@@ -73,6 +75,9 @@ export default function ImageUpload({
           {value ? 'تغییر' : 'آپلود'}
         </Button>
       </Upload>
+      <Button icon={<PictureOutlined />} onClick={() => setGalleryOpen(true)}>
+        انتخاب از گالری
+      </Button>
       {value && (
         <Button icon={<EditOutlined />} onClick={() => void editCurrent()} loading={busy} title="برش، تنظیم رنگ و ویرایش تصویر">
           ویرایش تصویر
@@ -84,6 +89,13 @@ export default function ImageUpload({
         onClose={() => setEditing(null)}
         onDone={(urls) => {
           setEditing(null);
+          if (urls[0]) onChange?.(urls[0]);
+        }}
+      />
+      <MediaLibraryModal
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        onPick={(urls) => {
           if (urls[0]) onChange?.(urls[0]);
         }}
       />

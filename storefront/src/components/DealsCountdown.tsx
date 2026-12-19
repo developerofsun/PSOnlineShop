@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { BoltIcon } from './icons';
 
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 
@@ -74,29 +73,26 @@ export default function DealsCountdown({
       role="timer"
       aria-label={title || t('title')}
       className="mb-4 flex w-full flex-nowrap items-center justify-between gap-1.5 overflow-hidden rounded-xl bg-gradient-to-l from-brand-900 to-brand-700 px-2 py-2 sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3"
-      style={background ? { background } : undefined}
+      style={background ? { background } : { backgroundColor: 'var(--timer-bg)' }}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-        <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-500 text-slate-900 sm:grid sm:h-10 sm:w-10">
-          <BoltIcon className="h-5 w-5" />
-        </span>
         <div className="min-w-0">
-          <p className="truncate whitespace-nowrap font-display text-xs leading-5 text-white sm:text-[15px] sm:leading-6" style={fg}>
+          <p className="truncate whitespace-nowrap font-display text-xs leading-5 text-[color:var(--timer-fg,#ffffff)] sm:text-[15px] sm:leading-6" style={fg}>
             {title || t('title')}
           </p>
-          <p className="hidden truncate whitespace-nowrap text-[11px] leading-4 text-white/70 sm:block" style={fg}>{sub || t('sub')}</p>
+          <p className="hidden truncate whitespace-nowrap text-[11px] leading-4 text-[color:var(--timer-fg,#ffffff)] opacity-70 sm:block" style={fg}>{sub || t('sub')}</p>
         </div>
       </div>
 
       <div className="flex shrink-0 flex-nowrap items-center gap-0.5 sm:gap-1" dir="ltr">
         {units.map((u, i) => (
           <div key={u.label} className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-            {i > 0 && <span className="pb-3 text-sm font-bold text-white/25 sm:pb-4 sm:text-lg" style={fg}>:</span>}
+            {i > 0 && <span className="pb-3 text-sm font-bold text-[color:var(--timer-fg,#ffffff)] opacity-25 sm:pb-4 sm:text-lg" style={fg}>:</span>}
             <div className="min-w-[2.1rem] rounded-md bg-white/10 px-1 py-0.5 text-center ring-1 ring-inset ring-white/15 sm:min-w-[3.2rem] sm:rounded-xl sm:px-2 sm:py-1">
-              <span className="block font-display text-sm leading-5 tabular-nums text-white sm:text-xl sm:leading-7" style={fg}>
+              <span className="block font-display text-sm leading-5 tabular-nums text-[color:var(--timer-fg,#ffffff)] sm:text-xl sm:leading-7" style={fg}>
                 {left === null ? '--' : num(u.value)}
               </span>
-              <span className="block truncate text-[8px] leading-3 text-white/70 sm:text-[10px] sm:leading-4" style={fg}>{u.label}</span>
+              <span className="block truncate text-[8px] leading-3 text-[color:var(--timer-fg,#ffffff)] opacity-70 sm:text-[10px] sm:leading-4" style={fg}>{u.label}</span>
             </div>
           </div>
         ))}

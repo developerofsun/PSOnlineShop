@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import BlockRenderer from '@/components/BlockRenderer';
 import { routing } from '@/i18n/routing';
 import { apiGet } from '@/lib/api';
+import { parseSectionColors } from '@/lib/sectionStyle';
 import type { PublicPage } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -31,13 +32,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CmsPage({ params }: Props) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  const page = await load(slug, locale);
+  const [page, settings] = await Promise.all([
+    load(slug, locale),
+    apiGet<Record<string, string | null>>('/api/settings/public', 30),
+  ]);
   if (!page) notFound();
+  const section = parseSectionColors(settings);
 
   return (
     <div className="space-y-6">
       <h1 className="font-display text-3xl text-brand-800">{page.title}</h1>
-      <BlockRenderer blocks={page.blocks} />
+      <BlockRenderer blocks={page.blocks} sectionBackground={section.sectionBg} sectionForeground={section.sectionFg} />
     </div>
   );
 }

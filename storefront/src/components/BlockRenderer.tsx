@@ -54,7 +54,16 @@ const BLOCK_BACKGROUNDS: Record<string, { surface: string; heading: string }> = 
 };
 
 /** Renders the blocks of a CMS page in order. Each block type maps to one section. */
-export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
+export default function BlockRenderer({
+  blocks,
+  sectionBackground = null,
+  sectionForeground = null,
+}: {
+  blocks: BlockDto[];
+  /** Global section colours from Settings; a block with its own background or text colour keeps it. */
+  sectionBackground?: string | null;
+  sectionForeground?: string | null;
+}) {
   const t = useTranslations('home');
 
   return (
@@ -145,8 +154,10 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
         // A gradient built in the admin arrives as ready CSS ("linear-gradient(135deg, #.., #..)"), not a preset name.
         const custom = !isImage && !bg && b.background ? b.background : null;
         const backgroundImage = isImage ? b.backgroundImage : null;
-        const foreground = b.foreground || null;
-        const hasPanel = !!(bg || custom || backgroundImage);
+        const foreground = b.foreground || sectionForeground || null;
+        // Blocks without their own background take the site-wide section background from the admin settings.
+        const globalSection = !bg && !custom && !backgroundImage && !!sectionBackground;
+        const hasPanel = !!(bg || custom || backgroundImage || globalSection);
         const className = [
           deviceClass(b.device),
           hasPanel && `rounded-2xl p-3 sm:p-4 ${bg ? `${bg.surface} ${bg.heading}` : 'ring-1 ring-slate-900/5'}`,
@@ -156,10 +167,12 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
           .join(' ');
         const style: React.CSSProperties & Record<`--${string}`, string> = {};
         if (custom) style.background = custom;
+        if (globalSection && sectionBackground) style.background = sectionBackground;
         if (backgroundImage) {
           style.backgroundImage = `url(${JSON.stringify(backgroundImage)})`;
           style.backgroundSize = 'cover';
           style.backgroundPosition = 'center';
+          style.backgroundRepeat = 'no-repeat';
         }
         if (foreground) {
           style['--block-fg'] = foreground;

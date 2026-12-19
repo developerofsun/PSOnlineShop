@@ -40,7 +40,9 @@ export default function MobileNav({ support = false, config }: { support?: boole
 
   const tab = (active: boolean) =>
     `relative flex h-12 min-w-0 flex-col items-center justify-center px-0.5 text-[10px] font-medium leading-4 transition-colors ${
-      active ? 'text-brand-700' : 'text-slate-500 hover:text-brand-700'
+      active
+        ? 'text-[color:var(--dock-active,#208a39)]'
+        : 'text-[color:var(--dock-fg,#78736a)] hover:text-[color:var(--dock-active,#208a39)]'
     }`;
   const pill = (active: boolean) =>
     `grid h-6 w-9 place-items-center rounded-full transition-colors ${active ? 'bg-brand-50' : ''}`;
@@ -106,7 +108,8 @@ export default function MobileNav({ support = false, config }: { support?: boole
     <div className="site-mobile-dock fixed inset-x-0 bottom-0 z-40 flex items-end justify-center gap-1.5 px-3 md:hidden">
       {items.length > 0 && (
         <nav
-          className="w-full max-w-[20rem] rounded-2xl border border-slate-200 bg-white/95 shadow-[0_12px_30px_-16px_rgba(15,23,42,.45)] backdrop-blur"
+          className="w-full max-w-[20rem] rounded-2xl border border-slate-200 shadow-[0_12px_30px_-16px_rgba(15,23,42,.45)] backdrop-blur"
+          style={{ backgroundColor: 'var(--dock-bg, rgba(255,255,255,0.95))' }}
           aria-label={t('menu')}
         >
           <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>

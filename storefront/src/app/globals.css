@@ -8,6 +8,8 @@
   }
   body {
     @apply bg-[#fefdfb] text-slate-800 antialiased;
+    background-color: var(--site-bg, #fefdfb);
+    color: var(--site-fg, #2f2d28);
     font-family: 'Estedad Variable', 'Vazirmatn Variable', Tahoma, system-ui, sans-serif;
   }
   :focus-visible {
@@ -205,7 +207,7 @@
   /* Phone bottom menu (MobileNav.tsx): a floating dock that sits close to the bottom edge, and just
      above the home indicator on notched phones. The cart is the fixed button in the top header. */
   .site-mobile-dock {
-    padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
   }
   /* The assistant (launcher and chat panel) sits above the dock with a small gap, never on top of it. */
   .site-assistant {

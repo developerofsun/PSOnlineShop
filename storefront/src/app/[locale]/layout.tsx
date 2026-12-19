@@ -24,6 +24,7 @@ import { isRtl, routing } from '@/i18n/routing';
 import { apiGet } from '@/lib/api';
 import { parseBottomMenu } from '@/lib/bottomMenu';
 import { parseMapSettings } from '@/lib/mapSettings';
+import { parseSectionColors, sectionVars } from '@/lib/sectionStyle';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -70,6 +71,7 @@ export default async function LocaleLayout({
   ]);
   const siteName = settings?.[`site.name.${locale}`] || t('siteName');
   const mapSettings = parseMapSettings(settings);
+  const sectionColors = parseSectionColors(settings);
   const bottomMenu = parseBottomMenu(settings?.['site.bottom_menu']);
   // Feature switches from the admin settings (on unless explicitly turned off)
   const shop3d = settings?.['site.shop3d_enabled'] !== 'false';
@@ -93,7 +95,7 @@ export default async function LocaleLayout({
       {/* Column layout: <main> grows, so the footer sits at the bottom even on short pages.
           pb-24 keeps content clear of the phone bottom menu and the mobile cart bar. */}
       {/* suppressHydrationWarning: browser extensions (ColorZilla, Grammarly...) inject attributes into <body> */}
-      <body suppressHydrationWarning className="flex min-h-screen flex-col pb-24 md:pb-0">
+      <body suppressHydrationWarning className="flex min-h-screen flex-col pb-24 md:pb-0" style={sectionVars(sectionColors)}>
         <NextIntlClientProvider messages={messages}>
           <PaymentSettingsProvider enabled={paymentEnabled}>
             <MapSettingsProvider value={mapSettings}>

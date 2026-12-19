@@ -93,6 +93,19 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
             if (!ColorRx().IsMatch(loaderColor))
                 return BadRequest(new { error = "رنگ‌های لودر باید به شکل #RRGGBB باشند." });
         }
+        // Section colours (admin → Settings → section colours): page, blocks, product cards, bottom menu, timer, footer.
+        foreach (var key in new[]
+                 {
+                     "site.color_page_bg", "site.color_page_fg", "site.color_section_bg", "site.color_section_fg",
+                     "site.color_card_bg", "site.color_card_fg", "site.color_dock_bg", "site.color_dock_fg",
+                     "site.color_dock_active", "site.color_timer_bg", "site.color_timer_fg",
+                     "site.color_footer_bg", "site.color_footer_fg",
+                 })
+        {
+            if (!values.TryGetValue(key, out var sectionColor) || string.IsNullOrWhiteSpace(sectionColor)) continue;
+            if (!ColorRx().IsMatch(sectionColor))
+                return BadRequest(new { error = "رنگ بخش‌ها باید به شکل #RRGGBB باشند." });
+        }
         if (values.TryGetValue("site.loader_scope", out var loaderScope) && !string.IsNullOrWhiteSpace(loaderScope)
             && !new[] { "home", "all" }.Contains(loaderScope))
             return BadRequest(new { error = "محل نمایش لودر نامعتبر است." });

@@ -21,7 +21,10 @@ export default function ProductCard({ product }: { product: ProductListItem }) {
   const setQuickView = useUi((s) => s.setQuickView);
 
   return (
-    <div className="group relative flex flex-col rounded-xl border border-slate-200/80 bg-white p-2.5 transition-shadow hover:shadow-[0_12px_30px_-18px_rgba(15,23,42,.45)]">
+    <div
+      className="group relative flex flex-col rounded-xl border border-slate-200/80 bg-white p-2.5 transition-shadow hover:shadow-[0_12px_30px_-18px_rgba(15,23,42,.45)]"
+      style={{ backgroundColor: 'var(--card-bg, #ffffff)', color: 'var(--card-fg, #2f2d28)' }}
+    >
       <div className="absolute end-2 top-2 z-10 flex flex-col gap-1.5">
         <FavButton productId={product.id} />
         <CompareButton productId={product.id} />
@@ -35,7 +38,7 @@ export default function ProductCard({ product }: { product: ProductListItem }) {
       >
         <ProductImage src={product.image} alt={name} className="aspect-square w-full rounded-xl transition-opacity group-hover:opacity-90" />
       </button>
-      <h3 className="mt-2.5 line-clamp-2 min-h-[2.8rem] text-sm leading-[1.4rem] text-slate-800">
+      <h3 className="mt-2.5 line-clamp-2 min-h-[2.8rem] text-sm leading-[1.4rem] text-[color:var(--card-fg,#2f2d28)]">
         <Link href={href} className="hover:text-brand-700 group-hover:text-brand-700">
           {name}
         </Link>
