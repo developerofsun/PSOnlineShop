@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Switch } from 'antd';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import ColorField from '../components/ColorField';
+import ImageUpload from '../components/ImageUpload';
 import LangTabs from '../components/LangTabs';
 import { api } from '../lib/api';
 import { LANGS, type BannerRow, type BlockForm, type CategoryItem, type L10n, type PageDetail, type SliderRow, type TextRow } from '../lib/types';
@@ -44,6 +46,7 @@ const BACKGROUNDS = [
   { value: 'sand', label: 'گرادیان کرم' },
   { value: 'dark', label: 'گرادیان تیره' },
   { value: 'custom', label: 'گرادیان دلخواه (انتخاب رنگ)' },
+  { value: 'image', label: 'تصویر' },
 ];
 
 const GRADIENT_DEFAULT = { backgroundFrom: '#e8f5e9', backgroundTo: '#b7e4c7', backgroundAngle: 135 };
@@ -133,6 +136,10 @@ export default function PageEditPage() {
 
   /** Picking "custom" keeps the colours already chosen for the block, and fills in the defaults the first time. */
   function chooseBackground(i: number, b: BlockForm, value: string) {
+    if (value === 'image') {
+      patchConfig(i, { background: 'image', backgroundImage: (b.config.backgroundImage as string | undefined) ?? '' });
+      return;
+    }
     patchConfig(
       i,
       value === 'custom'
@@ -196,6 +203,9 @@ export default function PageEditPage() {
   const titleOf = (cfg: Record<string, unknown>, lang: string) => ((cfg.title as L10n | undefined) ?? {})[lang] ?? '';
   const setTitle = (i: number, cfg: Record<string, unknown>, lang: string, value: string) =>
     patchConfig(i, { title: { ...((cfg.title as L10n | undefined) ?? {}), [lang]: value } });
+  const textOf = (cfg: Record<string, unknown>, key: string, lang: string) => ((cfg[key] as L10n | undefined) ?? {})[lang] ?? '';
+  const setText = (i: number, cfg: Record<string, unknown>, key: string, lang: string, value: string) =>
+    patchConfig(i, { [key]: { ...((cfg[key] as L10n | undefined) ?? {}), [lang]: value } });
 
   function renderConfig(b: BlockForm, i: number) {
     const cfg = b.config;
@@ -279,6 +289,51 @@ export default function PageEditPage() {
               <div style={{ fontSize: 11, color: '#999', marginTop: 6 }}>
                 شمارش معکوس هر روز تا این ساعت بالای همین بخش نمایش داده می‌شود (بدون تاریخ میلادی؛ مثل «هر شب ۲۳:۵۹»).
               </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 10 }}>
+                <label style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  رنگ پس‌زمینه تایمر
+                  <ColorField
+                    value={cfg.timerBackground as string | undefined}
+                    onChange={(v) => patchConfig(i, { timerBackground: v })}
+                  />
+                </label>
+                {!!cfg.timerBackground && (
+                  <Button size="small" onClick={() => patchConfig(i, { timerBackground: null })}>
+                    حذف رنگ
+                  </Button>
+                )}
+                <label style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  رنگ متن تایمر
+                  <ColorField
+                    value={cfg.timerForeground as string | undefined}
+                    onChange={(v) => patchConfig(i, { timerForeground: v })}
+                  />
+                </label>
+                {!!cfg.timerForeground && (
+                  <Button size="small" onClick={() => patchConfig(i, { timerForeground: null })}>
+                    حذف رنگ
+                  </Button>
+                )}
+              </div>
+              <Row gutter={8} style={{ marginTop: 8 }}>
+                {LANGS.map((l) => (
+                  <Col key={l.code} xs={24} md={12}>
+                    <Input
+                      dir={l.code === 'fa' ? 'rtl' : 'ltr'}
+                      placeholder={`متن اول تایمر (${l.label}) — پیش‌فرض: فرصت باقی‌مانده`}
+                      value={textOf(cfg, 'timerTitle', l.code)}
+                      onChange={(e) => setText(i, cfg, 'timerTitle', l.code, e.target.value)}
+                    />
+                    <Input
+                      style={{ marginTop: 6 }}
+                      dir={l.code === 'fa' ? 'rtl' : 'ltr'}
+                      placeholder={`متن دوم تایمر (${l.label}) — پیش‌فرض: تا پایان پیشنهادهای شگفت‌انگیز`}
+                      value={textOf(cfg, 'timerSub', l.code)}
+                      onChange={(e) => setText(i, cfg, 'timerSub', l.code, e.target.value)}
+                    />
+                  </Col>
+                ))}
+              </Row>
             </div>
           </Space>
         );
@@ -354,6 +409,27 @@ export default function PageEditPage() {
                     />
                   </div>
                   {b.config.background === 'custom' && renderGradient(b, i)}
+                  {b.config.background === 'image' && (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ fontSize: 12, color: '#666', marginBottom: 4 }}>تصویر پس‌زمینه بلوک:</div>
+                      <ImageUpload
+                        value={(b.config.backgroundImage as string | undefined) ?? ''}
+                        onChange={(url) => patchConfig(i, { backgroundImage: url })}
+                      />
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                    <span style={{ fontSize: 12, color: '#666' }}>رنگ متن بلوک:</span>
+                    <ColorField
+                      value={(b.config.foreground as string | undefined) ?? undefined}
+                      onChange={(v) => patchConfig(i, { foreground: v })}
+                    />
+                    {!!b.config.foreground && (
+                      <Button size="small" onClick={() => patchConfig(i, { foreground: null })}>
+                        حذف رنگ
+                      </Button>
+                    )}
+                  </div>
                 </Card>
               ))}
 

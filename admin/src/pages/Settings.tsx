@@ -57,6 +57,14 @@ type Values = {
   'site.test_mode_ribbon.fa': string;
   'site.test_mode_ribbon.en': string;
   'site.reviews_enabled': boolean;
+  'site.product_show_name': boolean;
+  'site.product_show_sku': boolean;
+  'site.product_show_stock': boolean;
+  'site.product_show_price': boolean;
+  'site.product_show_category': boolean;
+  'site.product_show_rating': boolean;
+  'site.product_show_short_description': boolean;
+  'site.product_show_description': boolean;
   'site.payment_enabled': boolean;
   'site.loader_enabled': boolean;
   'site.loader_scope': 'home' | 'all';
@@ -178,6 +186,14 @@ export default function SettingsPage() {
       'site.test_mode_ribbon.fa': data['site.test_mode_ribbon.fa'] ?? '',
       'site.test_mode_ribbon.en': data['site.test_mode_ribbon.en'] ?? '',
       'site.reviews_enabled': data['site.reviews_enabled'] !== 'false',
+      'site.product_show_name': data['site.product_show_name'] !== 'false',
+      'site.product_show_sku': data['site.product_show_sku'] !== 'false',
+      'site.product_show_stock': data['site.product_show_stock'] !== 'false',
+      'site.product_show_price': data['site.product_show_price'] !== 'false',
+      'site.product_show_category': data['site.product_show_category'] !== 'false',
+      'site.product_show_rating': data['site.product_show_rating'] !== 'false',
+      'site.product_show_short_description': data['site.product_show_short_description'] !== 'false',
+      'site.product_show_description': data['site.product_show_description'] !== 'false',
       'site.payment_enabled': data['site.payment_enabled'] !== 'false',
       'site.loader_enabled': data['site.loader_enabled'] !== 'false',
       'site.loader_scope': (data['site.loader_scope'] as 'home' | 'all') || 'home',
@@ -574,6 +590,54 @@ export default function SettingsPage() {
             extra="دستیار محلی که محصول پیدا می‌کند، بر اساس خریدهای قبلی پیشنهاد می‌دهد و وضعیت سفارش را می‌گوید."
           >
             <Switch checkedChildren="روشن" unCheckedChildren="خاموش" />
+          </Form.Item>
+        </Card>
+
+        <Card title="اطلاعات نمایش‌داده‌شده در صفحه محصول" style={{ marginBottom: 16 }}>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="هر موردی را که نمی‌خواهید در صفحه‌ی محصول نمایش داده شود، خاموش کنید. دکمه‌ی خرید، علاقه‌مندی و مقایسه همیشه نمایش داده می‌شوند."
+          />
+          <Form.Item name="site.product_show_name" label="نام محصول" valuePropName="checked">
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item name="site.product_show_category" label="دسته‌بندی" valuePropName="checked">
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item name="site.product_show_price" label="قیمت" valuePropName="checked">
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item
+            name="site.product_show_sku"
+            label="کد کالا"
+            valuePropName="checked"
+            extra="کد یا شناسه‌ی داخلی محصول."
+          >
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item
+            name="site.product_show_stock"
+            label="موجودی (موجود / ناموجود)"
+            valuePropName="checked"
+            extra="با خاموش کردن آن، فقط برچسب موجود یا ناموجود پنهان می‌شود؛ تعداد موجودی همچنان در دکمه‌ی خرید کنترل می‌شود."
+          >
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item
+            name="site.product_show_rating"
+            label="امتیاز و تعداد نظرات"
+            valuePropName="checked"
+            extra="فقط وقتی بخش نظرات در تنظیمات روشن باشد نمایش داده می‌شود."
+          >
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item name="site.product_show_short_description" label="توضیح کوتاه" valuePropName="checked">
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <Form.Item name="site.product_show_description" label="توضیحات کامل" valuePropName="checked">
+            <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
           </Form.Item>
         </Card>
         </div>

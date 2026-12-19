@@ -158,7 +158,9 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
         foreach (var b in page.Blocks.Where(x => x.IsActive).OrderBy(x => x.SortOrder))
         {
             var data = await Resolve(b, lang);
-            if (data is not null) blocks.Add(new BlockDto(b.Id, b.Type, DeviceOf(b.ConfigJson), data, BackgroundOf(b.ConfigJson)));
+            if (data is not null)
+                blocks.Add(new BlockDto(b.Id, b.Type, DeviceOf(b.ConfigJson), data, BackgroundOf(b.ConfigJson),
+                    BackgroundImageOf(b.ConfigJson), ForegroundOf(b.ConfigJson)));
         }
 
         return new PublicPage(page.Id, t.Title, t.Slug, t.SeoTitle, t.SeoDescription,
@@ -173,6 +175,30 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson);
             var cfg = doc.RootElement;
             return BlockBackgrounds.Css(Str(cfg, "background"), Str(cfg, "backgroundFrom"), Str(cfg, "backgroundTo"), Int(cfg, "backgroundAngle"));
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>The uploaded picture behind a block, when its background is set to "image"; null otherwise.</summary>
+    private static string? BackgroundImageOf(string? configJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson);
+            var cfg = doc.RootElement;
+            return Str(cfg, "background") == BlockBackgrounds.Image ? Str(cfg, "backgroundImage") : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>The text colour of a block picked in the admin ("#rrggbb"); null keeps the theme colours.</summary>
+    private static string? ForegroundOf(string? configJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson);
+            var color = Str(doc.RootElement, "foreground");
+            return BlockBackgrounds.IsColor(color) ? color : null;
         }
         catch (JsonException) { return null; }
     }
@@ -264,7 +290,12 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
                     slug = await db.CategoryTranslations.AsNoTracking()
                         .Where(x => x.CategoryId == c && (x.Lang == lang || x.Lang == Languages.Default))
                         .OrderBy(x => x.Lang == lang ? 0 : 1).Select(x => x.Slug).FirstOrDefaultAsync();
-                return new ProductsData(Title(cfg, lang), slug, items, DealDailyAt(cfg));
+                string? L10n(string name) =>
+                    cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty(name, out var node)
+                        ? Localized.Pick(node.GetRawText(), lang) : null;
+                string? Color(string name) => BlockBackgrounds.IsColor(Str(cfg, name)) ? Str(cfg, name) : null;
+                return new ProductsData(Title(cfg, lang), slug, items, DealDailyAt(cfg),
+                    Color("timerBackground"), Color("timerForeground"), L10n("timerTitle"), L10n("timerSub"));
             }
             default:
                 return null;

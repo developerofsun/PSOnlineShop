@@ -46,8 +46,16 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
   const t = await getTranslations({ locale, namespace: 'products' });
   const tc = await getTranslations({ locale, namespace: 'common' });
-  const reviews = (await loadReviews(slug)) ?? { enabled: false, average: null, count: 0, distribution: [0, 0, 0, 0, 0], items: [] };
-  const showScore = reviews.enabled && reviews.count > 0 && reviews.average != null;
+  const [reviewsRaw, settings] = await Promise.all([
+    loadReviews(slug),
+    apiGet<Record<string, string | null>>('/api/settings/public', 30),
+  ]);
+  const reviews = reviewsRaw ?? { enabled: false, average: null, count: 0, distribution: [0, 0, 0, 0, 0], items: [] };
+  // Fields chosen in Admin → Settings → Shop. Everything is shown unless turned off.
+  const show = (key: string) => settings?.[key] !== 'false';
+  const showSku = show('site.product_show_sku');
+  const showStock = show('site.product_show_stock');
+  const showScore = reviews.enabled && reviews.count > 0 && reviews.average != null && show('site.product_show_rating');
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -78,7 +86,7 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       <div className="space-y-4">
-        {p.category && (
+        {p.category && show('site.product_show_category') && (
           <Link
             href={`/products?category=${encodeURIComponent(p.category.slug ?? '')}`}
             className="text-sm text-brand-600 hover:underline"
@@ -86,7 +94,9 @@ export default async function ProductPage({ params }: Props) {
             {p.category.name}
           </Link>
         )}
-        <h1 className="font-display text-3xl leading-snug text-slate-900">{p.name}</h1>
+        {show('site.product_show_name') && (
+          <h1 className="font-display text-3xl leading-snug text-slate-900">{p.name}</h1>
+        )}
         {showScore && (
           // Score as a number and a filled bar. Stars are deliberately not used.
           <a href="#reviews" className="flex flex-wrap items-center gap-2 text-sm text-slate-600 hover:text-brand-700">
@@ -98,22 +108,32 @@ export default async function ProductPage({ params }: Props) {
             <span className="text-xs text-slate-500">{t('reviewsCount', { count: reviews.count })}</span>
           </a>
         )}
-        <div className="text-lg">
-          <Price size="lg" price={p.price} salePrice={p.salePrice} />
-        </div>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
-          <span>
-            {t('sku')}: {p.sku}
-          </span>
-          <span className={`font-semibold ${p.stock > 0 ? 'text-brand-700' : 'text-sale'}`}>{p.stock > 0 ? tc('inStock') : tc('outOfStock')}</span>
-        </p>
-        {p.shortDescription && <p className="text-slate-700">{p.shortDescription}</p>}
+        {show('site.product_show_price') && (
+          <div className="text-lg">
+            <Price size="lg" price={p.price} salePrice={p.salePrice} />
+          </div>
+        )}
+        {(showSku || showStock) && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+            {showSku && (
+              <span>
+                {t('sku')}: {p.sku}
+              </span>
+            )}
+            {showStock && (
+              <span className={`font-semibold ${p.stock > 0 ? 'text-brand-700' : 'text-sale'}`}>{p.stock > 0 ? tc('inStock') : tc('outOfStock')}</span>
+            )}
+          </p>
+        )}
+        {p.shortDescription && show('site.product_show_short_description') && (
+          <p className="text-slate-700">{p.shortDescription}</p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <AddToCart productId={p.id} slug={p.slug} name={p.name} price={p.salePrice ?? p.price} image={p.images[0] ?? null} stock={p.stock} />
           <FavButton productId={p.id} className="h-11 w-11" />
           <CompareButton productId={p.id} className="h-11 w-11" />
         </div>
-        {p.description && (
+        {p.description && show('site.product_show_description') && (
           // Description is plain text here. If you later allow HTML from the admin editor, sanitize it first.
           <div className="whitespace-pre-line border-t border-slate-200 pt-4 text-slate-700">{p.description}</div>
         )}

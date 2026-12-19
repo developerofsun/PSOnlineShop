@@ -107,8 +107,12 @@ export type SlideDto = {
 type BlockBase = {
   id: number;
   device?: 'all' | 'desktop' | 'mobile';
-  /** "mint" | "green" | "sand" | "dark"; missing means no panel. */
+  /** "mint" | "green" | "sand" | "dark" | "custom" | "image"; missing means no panel. */
   background?: string | null;
+  /** Uploaded picture painted behind the block when background is "image". */
+  backgroundImage?: string | null;
+  /** Hex text colour for the block's headings and links; missing keeps the theme colours. */
+  foreground?: string | null;
 };
 
 export type BlockDto = BlockBase &
@@ -124,6 +128,11 @@ export type BlockDto = BlockBase &
           items: ProductListItem[];
           /** "HH:mm" — the block's countdown ends at this time every day; null = no timer. */
           dealDailyAt?: string | null;
+          /** Timer panel colours (hex) and texts chosen in the admin; missing keeps the defaults. */
+          timerBackground?: string | null;
+          timerForeground?: string | null;
+          timerTitle?: string | null;
+          timerSub?: string | null;
         };
       }
     | { type: 'categories'; data: { title: string | null; items: CategoryItem[] } }

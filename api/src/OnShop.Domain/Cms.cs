@@ -60,7 +60,9 @@ public static class Devices
 public static class BlockBackgrounds
 {
     public const string Custom = "custom";
-    public static readonly string[] All = ["mint", "green", "sand", "dark", Custom];
+    /// <summary>The block uses an uploaded picture (config "backgroundImage") behind its content.</summary>
+    public const string Image = "image";
+    public static readonly string[] All = ["mint", "green", "sand", "dark", Custom, Image];
     public static bool IsValid(string? value) => value is null || value.Length == 0 || All.Contains(value);
 
     /// <summary>A CSS colour picked in the admin (#rgb, #rrggbb or #rrggbbaa); everything else is rejected.</summary>
@@ -75,6 +77,7 @@ public static class BlockBackgrounds
     public static string? Css(string? background, string? from, string? to, int? angle)
     {
         if (string.IsNullOrEmpty(background)) return null;
+        if (background == Image) return null; // painted as a picture by the storefront
         if (background != Custom) return All.Contains(background) ? background : null;
         if (!IsColor(from) || !IsColor(to)) return null;
         return $"linear-gradient({Math.Clamp(angle ?? 135, 0, 360)}deg, {from}, {to})";

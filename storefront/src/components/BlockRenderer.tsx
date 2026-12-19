@@ -119,7 +119,13 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
                     {t('viewAll')}
                   </Link>
                 </div>
-                <DealsCountdown dailyAt={b.data.dealDailyAt} />
+                <DealsCountdown
+                  dailyAt={b.data.dealDailyAt}
+                  background={b.data.timerBackground}
+                  foreground={b.data.timerForeground}
+                  title={b.data.timerTitle}
+                  sub={b.data.timerSub}
+                />
                 {/* Products scroll sideways like the shelves on the home page, instead of forming a tall grid. */}
                 <CategoryCarousel>
                   {b.data.items.map((p) => (
@@ -134,17 +140,33 @@ export default function BlockRenderer({ blocks }: { blocks: BlockDto[] }) {
         }
 
         if (!node) return null;
-        const bg = b.background ? BLOCK_BACKGROUNDS[b.background] : undefined;
+        const isImage = b.background === 'image';
+        const bg = !isImage && b.background ? BLOCK_BACKGROUNDS[b.background] : undefined;
         // A gradient built in the admin arrives as ready CSS ("linear-gradient(135deg, #.., #..)"), not a preset name.
-        const custom = !bg && b.background ? b.background : null;
+        const custom = !isImage && !bg && b.background ? b.background : null;
+        const backgroundImage = isImage ? b.backgroundImage : null;
+        const foreground = b.foreground || null;
+        const hasPanel = !!(bg || custom || backgroundImage);
         const className = [
           deviceClass(b.device),
-          (bg || custom) && `rounded-2xl p-3 sm:p-4 ${bg ? `${bg.surface} ${bg.heading}` : 'ring-1 ring-slate-900/5'}`,
+          hasPanel && `rounded-2xl p-3 sm:p-4 ${bg ? `${bg.surface} ${bg.heading}` : 'ring-1 ring-slate-900/5'}`,
+          foreground && '[&_h2]:!text-[color:var(--block-fg)] [&_a]:!text-[color:var(--block-fg)]',
         ]
           .filter(Boolean)
           .join(' ');
+        const style: React.CSSProperties & Record<`--${string}`, string> = {};
+        if (custom) style.background = custom;
+        if (backgroundImage) {
+          style.backgroundImage = `url(${JSON.stringify(backgroundImage)})`;
+          style.backgroundSize = 'cover';
+          style.backgroundPosition = 'center';
+        }
+        if (foreground) {
+          style['--block-fg'] = foreground;
+          style.color = foreground;
+        }
         return (
-          <div key={b.id} className={className || undefined} style={custom ? { background: custom } : undefined}>
+          <div key={b.id} className={className || undefined} style={Object.keys(style).length ? style : undefined}>
             {node}
           </div>
         );

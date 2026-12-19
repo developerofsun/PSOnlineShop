@@ -330,6 +330,27 @@ public class AdminPagesController(AppDbContext db) : ControllerBase
                     return "زاویه گرادیان پس‌زمینه باید عددی بین ۰ تا ۳۶۰ باشد.";
             }
         }
+        if (cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty("backgroundImage", out var imgNode))
+        {
+            var img = imgNode.ValueKind == JsonValueKind.String ? imgNode.GetString() : null;
+            if (imgNode.ValueKind != JsonValueKind.Null && !string.IsNullOrEmpty(img) && !Text.IsLocalImage(img))
+                return "تصویر پس‌زمینه بلوک نامعتبر است.";
+        }
+        // Colours picked with the colour input: block foreground and the timer panel of a products block.
+        foreach (var (nodeName, message) in new[]
+                 {
+                     ("foreground", "رنگ متن بلوک نامعتبر است."),
+                     ("timerBackground", "رنگ پس‌زمینه تایمر نامعتبر است."),
+                     ("timerForeground", "رنگ متن تایمر نامعتبر است."),
+                 })
+        {
+            if (cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty(nodeName, out var colorNode))
+            {
+                var color = colorNode.ValueKind == JsonValueKind.String ? colorNode.GetString() : null;
+                if (colorNode.ValueKind != JsonValueKind.Null && !string.IsNullOrEmpty(color) && !BlockBackgrounds.IsColor(color))
+                    return message;
+            }
+        }
         switch (b.Type)
         {
             // A block that has no target picked yet is allowed to be saved: the admin keeps it while the
