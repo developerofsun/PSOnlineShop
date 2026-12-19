@@ -298,6 +298,25 @@
   background: rgba(0, 0, 0, 0.55);
 }
 
+/* Full-screen product image viewer: two fingers zoom, one finger pans, no browser menu on hold. */
+.image-viewer {
+  animation: story-in 0.16s ease-out both;
+  overscroll-behavior: contain;
+}
+.image-viewer-stage {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: contain;
+}
+.image-viewer-img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  will-change: transform;
+}
+
 /* Footer "html" element (admin footer designer): keep pasted badges inside their column. */
 
 .enamad-card {

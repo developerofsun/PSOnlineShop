@@ -73,7 +73,7 @@ export default async function ProductPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
       <div className="space-y-3">
-        {/* Zoom on hover or tap, and the small pictures switch the big one. */}
+        {/* Hover zoom on desktop; a tap opens the full-screen viewer with pinch zoom. */}
         <ProductGallery images={p.images} name={p.name} />
       </div>
 
