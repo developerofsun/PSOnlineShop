@@ -1,9 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
 import type { SlideDto } from '@/lib/types';
-import { ChevronIcon } from './icons';
 import SmartLink from './SmartLink';
 
 // Flat solid colors for slides without an image (no gradients).
@@ -12,16 +10,21 @@ const FLAT = ['bg-brand-600', 'bg-accent-500', 'bg-brand-800'];
 /**
  * Card carousel: one rounded card in the middle with a peek of the next slides on both sides (like a mobile
  * marketplace slider). The picture fills the card; text and button sit on a dark gradient at the bottom.
- * Works in RTL and LTR; swipe / scroll is native, arrows and dots are also available.
+ * Works in RTL and LTR; swipe / scroll is native, dots are also available.
+ *
+ * Infinite loop: the row is rendered with a copy of the last slide before and a copy of the first slide after the
+ * real slides. When a copy comes to the middle (autoplay or swipe), the row jumps without animation to the real
+ * slide it copies. That jump is invisible because both cards look the same.
  */
 export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: SlideDto[]; intervalMs?: number }) {
-  const t = useTranslations('common');
-  const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const slideEls = useRef<(HTMLDivElement | null)[]>([]);
-  /** While a programmatic scroll runs, scroll events must not change the active index. */
-  const scrollLock = useRef(0);
+  /** Position in the rendered row: 0 = copy of last, 1..count = real slides, count+1 = copy of first. */
+  const [pos, setPos] = useState(1);
+  const posRef = useRef(pos);
+  posRef.current = pos;
+  const settleTimer = useRef<number | null>(null);
 
   // A slide can be limited to desktop or mobile (admin → sliders). Slides that do not belong to the current
   // screen are dropped from the loop, so autoplay never stops on an invisible slide.
@@ -38,52 +41,56 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
     return device === 'all' || (device === 'desktop') === isDesktop;
   });
   const count = visible.length;
-  const active = count === 0 ? 0 : ((index % count) + count) % count;
+  const loop = count > 1;
+  // Real slides with a copy of the last one before them and a copy of the first one after them.
+  const track = loop ? [visible[count - 1], ...visible, visible[0]] : visible;
+  const active = count === 0 ? 0 : loop ? (((pos - 1) % count) + count) % count : 0;
 
-  useEffect(() => {
-    if (paused || count < 2) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setInterval(() => setIndex((i) => (i + 1) % count), intervalMs);
-    return () => clearInterval(id);
-  }, [paused, count, intervalMs]);
-
-  const go = useCallback(
-    (i: number) => {
-      if (count === 0) return;
-      setIndex(((i % count) + count) % count);
-    },
-    [count],
-  );
-
-  /** Scrolls the active card to the middle of the row. scrollBy with measured centers works in RTL and LTR. */
-  const center = useCallback((i: number, smooth: boolean) => {
+  /** Scrolls a card to the middle of the row. Works in RTL and LTR because it measures on-screen positions. */
+  const scrollToPos = useCallback((p: number, smooth: boolean) => {
     const sc = scroller.current;
-    const el = slideEls.current[i];
+    const el = slideEls.current[p];
     if (!sc || !el) return;
     const sr = sc.getBoundingClientRect();
     const er = el.getBoundingClientRect();
     const delta = er.left + er.width / 2 - (sr.left + sr.width / 2);
     if (Math.abs(delta) < 1) return;
-    if (smooth) scrollLock.current = Date.now() + 700;
-    sc.scrollBy({ left: delta, behavior: smooth ? 'smooth' : 'auto' });
+    sc.scrollTo({ left: sc.scrollLeft + delta, behavior: smooth ? 'smooth' : 'auto' });
   }, []);
 
-  // Keep the active card in the middle when it changes (autoplay, arrows, dots).
-  useEffect(() => {
-    if (count === 0) return;
-    center(active, true);
-  }, [active, count, center]);
+  /** Moves to a position in the rendered row and marks it as current. */
+  const goPos = useCallback(
+    (p: number, smooth: boolean) => {
+      posRef.current = p;
+      setPos(p);
+      scrollToPos(p, smooth);
+    },
+    [scrollToPos],
+  );
 
-  // Sync the active index when the user scrolls/swipes by hand.
-  function onScroll() {
-    if (Date.now() < scrollLock.current) return;
+  /** If a copy is showing, jump without animation to the real slide it copies. */
+  const realign = useCallback((): number => {
+    const cur = posRef.current;
+    if (!loop) return cur;
+    if (cur === 0 || cur === count + 1) {
+      const real = cur === 0 ? count : 1;
+      posRef.current = real;
+      setPos(real);
+      scrollToPos(real, false);
+      return real;
+    }
+    return cur;
+  }, [count, loop, scrollToPos]);
+
+  /** After a scroll stops (autoplay, swipe or arrows), snap the state to the card in the middle and realign. */
+  const settle = useCallback(() => {
     const sc = scroller.current;
-    if (!sc) return;
+    if (!sc || count === 0) return;
     const sr = sc.getBoundingClientRect();
     const mid = sr.left + sr.width / 2;
-    let best = 0;
+    let best = posRef.current;
     let bestDist = Infinity;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < track.length; i++) {
       const el = slideEls.current[i];
       if (!el) continue;
       const r = el.getBoundingClientRect();
@@ -93,7 +100,54 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
         best = i;
       }
     }
-    if (best !== active) setIndex(best);
+    if (best !== posRef.current) {
+      posRef.current = best;
+      setPos(best);
+    }
+    realign();
+  }, [count, realign, track.length]);
+
+  // First render and every time the set of slides changes: start on the first real slide.
+  useEffect(() => {
+    const p = count > 1 ? 1 : 0;
+    posRef.current = p;
+    setPos(p);
+    const id = requestAnimationFrame(() => scrollToPos(p, false));
+    return () => cancelAnimationFrame(id);
+  }, [count, isDesktop, scrollToPos]);
+
+  // Autoplay: advance through the rendered row, including the copies, so the loop never stops at an end.
+  useEffect(() => {
+    if (paused || count < 2) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => {
+      const cur = realign();
+      goPos(cur + 1, true);
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [paused, count, intervalMs, realign, goPos]);
+
+  // Sync the state after the user swipes or scrolls by hand. A short wait collects the scroll events of one move.
+  function onScroll() {
+    if (settleTimer.current) window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = null;
+      settle();
+    }, 140);
+  }
+
+  useEffect(
+    () => () => {
+      if (settleTimer.current) window.clearTimeout(settleTimer.current);
+    },
+    [],
+  );
+
+  function goTo(i: number) {
+    if (count < 2) return;
+    // Start from the real slide, so a click while a copy shows does not scroll through the whole row.
+    realign();
+    goPos(i + 1, true);
   }
 
   if (count === 0) return null;
@@ -114,7 +168,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
         onScroll={onScroll}
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-[5%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {visible.map((s, i) => {
+        {track.map((s, i) => {
           // Every appearance option is optional: a slide saved before these existed shows everything.
           const st = s.style ?? null;
           const showText = st?.showText ?? true;
@@ -199,38 +253,20 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
       </div>
 
       {count > 1 && (
-        <>
-          <button
-            type="button"
-            aria-label={t('previous')}
-            onClick={() => go(active - 1)}
-            className="absolute start-[calc(5%+0.5rem)] top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-md hover:bg-white md:h-10 md:w-10"
-          >
-            <ChevronIcon className="h-5 w-5 ltr:rotate-180" />
-          </button>
-          <button
-            type="button"
-            aria-label={t('next')}
-            onClick={() => go(active + 1)}
-            className="absolute end-[calc(5%+0.5rem)] top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-md hover:bg-white md:h-10 md:w-10"
-          >
-            <ChevronIcon className="h-5 w-5 rtl:rotate-180" />
-          </button>
-          <div className="pointer-events-none absolute bottom-2.5 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
-            {visible.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`${i + 1}`}
-                aria-current={i === active}
-                onClick={() => setIndex(i)}
-                className={`pointer-events-auto h-1.5 rounded-full transition-all ${
-                  i === active ? 'w-5 bg-white' : 'w-1.5 bg-white/60'
-                }`}
-              />
-            ))}
-          </div>
-        </>
+        <div className="pointer-events-none absolute bottom-2.5 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
+          {visible.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`${i + 1}`}
+              aria-current={i === active}
+              onClick={() => goTo(i)}
+              className={`pointer-events-auto h-1.5 rounded-full transition-all ${
+                i === active ? 'w-5 bg-white' : 'w-1.5 bg-white/60'
+              }`}
+            />
+          ))}
+        </div>
       )}
     </section>
   );
