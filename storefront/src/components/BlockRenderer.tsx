@@ -161,6 +161,7 @@ export default function BlockRenderer({
         const className = [
           deviceClass(b.device),
           hasPanel && `rounded-2xl p-3 sm:p-4 ${bg ? `${bg.surface} ${bg.heading}` : 'ring-1 ring-slate-900/5'}`,
+          backgroundImage && 'overflow-hidden',
           foreground && '[&_h2]:!text-[color:var(--block-fg)] [&_a]:!text-[color:var(--block-fg)]',
         ]
           .filter(Boolean)

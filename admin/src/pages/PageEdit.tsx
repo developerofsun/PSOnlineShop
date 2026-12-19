@@ -1,7 +1,7 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Switch } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ColorField from '../components/ColorField';
 import ImageUpload from '../components/ImageUpload';
@@ -76,10 +76,13 @@ export default function PageEditPage() {
   const [newType, setNewType] = useState<string>('slider');
   const [saving, setSaving] = useState(false);
 
+  // Blocks are copied into local state while editing; a background refetch must not overwrite unsaved edits.
+  const loadedFor = useRef<string | null>(null);
   const { data: page, isLoading } = useQuery({
     queryKey: ['page', id],
     queryFn: () => api.get<PageDetail>(`/api/admin/pages/${id}`),
     enabled: !isNew,
+    refetchOnWindowFocus: false,
   });
   const { data: sliders } = useQuery({ queryKey: ['sliders'], queryFn: () => api.get<SliderRow[]>('/api/admin/sliders') });
   const { data: banners } = useQuery({ queryKey: ['banners'], queryFn: () => api.get<BannerRow[]>('/api/admin/banners') });
@@ -88,6 +91,10 @@ export default function PageEditPage() {
 
   useEffect(() => {
     if (!page) return;
+    // Fill the form once per page; later refetches (for example after saving) keep the current local blocks.
+    const key = String(page.id);
+    if (loadedFor.current === key) return;
+    loadedFor.current = key;
     const tr: PageForm['tr'] = {};
     for (const t of page.translations) tr[t.lang] = { title: t.title, slug: t.slug ?? '', seoTitle: t.seoTitle ?? '', seoDescription: t.seoDescription ?? '' };
     form.setFieldsValue({ isPublished: page.isPublished, isHome: page.isHome, tr });
