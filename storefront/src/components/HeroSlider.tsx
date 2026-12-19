@@ -204,7 +204,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
             type="button"
             aria-label={t('previous')}
             onClick={() => go(active - 1)}
-            className="absolute start-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-md hover:bg-white md:grid"
+            className="absolute start-[calc(5%+0.5rem)] top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-md hover:bg-white md:h-10 md:w-10"
           >
             <ChevronIcon className="h-5 w-5 ltr:rotate-180" />
           </button>
@@ -212,11 +212,11 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
             type="button"
             aria-label={t('next')}
             onClick={() => go(active + 1)}
-            className="absolute end-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-md hover:bg-white md:grid"
+            className="absolute end-[calc(5%+0.5rem)] top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-700 shadow-md hover:bg-white md:h-10 md:w-10"
           >
             <ChevronIcon className="h-5 w-5 rtl:rotate-180" />
           </button>
-          <div className="pointer-events-none absolute end-[8%] bottom-2.5 z-20 flex gap-1.5">
+          <div className="pointer-events-none absolute bottom-2.5 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
             {visible.map((_, i) => (
               <button
                 key={i}

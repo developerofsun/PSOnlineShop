@@ -174,7 +174,10 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
         {
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(configJson) ? "{}" : configJson);
             var cfg = doc.RootElement;
-            return BlockBackgrounds.Css(Str(cfg, "background"), Str(cfg, "backgroundFrom"), Str(cfg, "backgroundTo"), Int(cfg, "backgroundAngle"));
+            var background = Str(cfg, "background");
+            // "image" stays in the background field, so the storefront knows to paint backgroundImage and no panel.
+            if (background == BlockBackgrounds.Image) return BlockBackgrounds.Image;
+            return BlockBackgrounds.Css(background, Str(cfg, "backgroundFrom"), Str(cfg, "backgroundTo"), Int(cfg, "backgroundAngle"));
         }
         catch (JsonException) { return null; }
     }

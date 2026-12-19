@@ -153,7 +153,8 @@ export default function BlockRenderer({
         const bg = !isImage && b.background ? BLOCK_BACKGROUNDS[b.background] : undefined;
         // A gradient built in the admin arrives as ready CSS ("linear-gradient(135deg, #.., #..)"), not a preset name.
         const custom = !isImage && !bg && b.background ? b.background : null;
-        const backgroundImage = isImage ? b.backgroundImage : null;
+        // The API sends the picture in backgroundImage when the block background is "image" and leaves background empty.
+        const backgroundImage = b.backgroundImage || null;
         const foreground = b.foreground || sectionForeground || null;
         // Blocks without their own background take the site-wide section background from the admin settings.
         const globalSection = !bg && !custom && !backgroundImage && !!sectionBackground;
