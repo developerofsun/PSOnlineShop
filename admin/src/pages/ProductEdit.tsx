@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Switch, Tabs, Upload } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import BackButton from '../components/BackButton';
 import ImageEditorModal, { MAX_BULK_IMAGES } from '../components/ImageEditorModal';
 import MediaLibraryModal from '../components/MediaLibraryModal';
 import { api } from '../lib/api';
@@ -115,7 +116,10 @@ export default function ProductEditPage() {
   return (
     <>
       <div className="page-title">
-        <h1>{isNew ? 'افزودن محصول' : 'ویرایش محصول'}</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <BackButton to="/products" />
+          <h1>{isNew ? 'افزودن محصول' : 'ویرایش محصول'}</h1>
+        </div>
       </div>
 
       <Form

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Switch } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import BackButton from '../components/BackButton';
 import ColorField from '../components/ColorField';
 import ImageUpload from '../components/ImageUpload';
 import LangTabs from '../components/LangTabs';
@@ -363,7 +364,10 @@ export default function PageEditPage() {
   return (
     <>
       <div className="page-title">
-        <h1>{isNew ? 'افزودن صفحه' : 'ویرایش صفحه'}</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <BackButton to="/pages" />
+          <h1>{isNew ? 'افزودن صفحه' : 'ویرایش صفحه'}</h1>
+        </div>
       </div>
 
       <Form form={form} layout="vertical" disabled={!isNew && isLoading} initialValues={{ isPublished: true, isHome: false, tr: {} }} onFinish={onFinish}>
