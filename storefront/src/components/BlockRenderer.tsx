@@ -15,9 +15,9 @@ function CategoryTile({ c }: { c: CategoryItem }) {
     >
       {c.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={c.imageUrl} alt="" loading="lazy" className="h-16 w-16 rounded-full bg-white object-cover sm:h-20 sm:w-20" />
+        <img src={c.imageUrl} alt="" loading="lazy" className="h-16 w-16 rounded-xl bg-white object-cover sm:h-20 sm:w-20" />
       ) : (
-        <span className="grid h-16 w-16 place-items-center rounded-full bg-white font-display text-3xl text-brand-600 sm:h-20 sm:w-20" aria-hidden>
+        <span className="grid h-16 w-16 place-items-center rounded-xl bg-white font-display text-3xl text-brand-600 sm:h-20 sm:w-20" aria-hidden>
           {(c.name ?? '?').trim().charAt(0)}
         </span>
       )}

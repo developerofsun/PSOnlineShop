@@ -1,19 +1,72 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Input, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { formatNumber, formatToman } from '../lib/format';
 import type { AdminProductListItem, CategoryItem, Paged } from '../lib/types';
 
+/** Last search text, page and review filter of the product list, so returning from an edit page keeps them. */
+const LIST_STATE_KEY = 'onshop-admin-products-list';
+
+function readSavedListState(): URLSearchParams | null {
+  try {
+    const saved = sessionStorage.getItem(LIST_STATE_KEY);
+    return saved ? new URLSearchParams(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveListState(search: string) {
+  try {
+    if (search) sessionStorage.setItem(LIST_STATE_KEY, search);
+    else sessionStorage.removeItem(LIST_STATE_KEY);
+  } catch {
+    /* storage may be blocked; the browser back button still uses the URL */
+  }
+}
+
 export default function ProductsPage() {
   const { message } = App.useApp();
   const qc = useQueryClient();
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState(1);
   const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const page = Math.max(1, Number(params.get('page')) || 1);
   const review = params.get('review') === '1';
+  const [searchText, setSearchText] = useState(q);
+  const firstRun = useRef(true);
+
+  // Search text, page and review filter live in the URL, so the browser back button returns to the same
+  // list. The last state is also kept in sessionStorage and restored when the list is opened from the menu.
+  useEffect(() => {
+    const current = params.toString();
+    if (firstRun.current) {
+      firstRun.current = false;
+      if (!current) {
+        const saved = readSavedListState();
+        if (saved) {
+          setParams(saved, { replace: true });
+          return;
+        }
+      }
+    }
+    saveListState(current);
+  }, [params, setParams]);
+
+  useEffect(() => setSearchText(q), [q]);
+
+  function updateList(next: { q?: string; page?: number; review?: boolean }) {
+    const nextQ = (next.q ?? q).trim();
+    const nextPage = next.page ?? page;
+    const nextReview = next.review ?? review;
+    const sp = new URLSearchParams();
+    if (nextQ) sp.set('q', nextQ);
+    if (nextPage > 1) sp.set('page', String(nextPage));
+    if (nextReview) sp.set('review', '1');
+    setParams(sp, { replace: true });
+  }
 
   const { data, isFetching } = useQuery({
     queryKey: ['products', q, page, review],
@@ -58,19 +111,12 @@ export default function ProductsPage() {
           allowClear
           placeholder="جستجو بر اساس نام، SKU یا بارکد"
           style={{ width: 360 }}
-          onSearch={(v) => {
-            setPage(1);
-            setQ(v);
-          }}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          onSearch={(v) => updateList({ q: v, page: 1 })}
         />
         <Space>
-          <Switch
-            checked={review}
-            onChange={(on) => {
-              setPage(1);
-              setParams(on ? { review: '1' } : {});
-            }}
-          />
+          <Switch checked={review} onChange={(on) => updateList({ review: on, page: 1 })} />
           <span>فقط محصولات منتظر بررسی (واردشده از کیان)</span>
         </Space>
       </Space>
@@ -80,7 +126,7 @@ export default function ProductsPage() {
         loading={isFetching}
         dataSource={data?.items ?? []}
         scroll={{ x: 'max-content' }}
-        pagination={{ current: page, pageSize: 20, total: data?.total ?? 0, onChange: setPage, showSizeChanger: false }}
+        pagination={{ current: page, pageSize: 20, total: data?.total ?? 0, onChange: (p) => updateList({ page: p }), showSizeChanger: false }}
         columns={[
           { title: '', dataIndex: 'image', width: 64, render: (v: string | null) => (v ? <img className="thumb" src={v} alt="" /> : <div className="thumb" />) },
           { title: 'نام', dataIndex: 'name', render: (v: string | null, r) => <Link to={`/products/${r.id}`}>{v ?? '—'}</Link> },

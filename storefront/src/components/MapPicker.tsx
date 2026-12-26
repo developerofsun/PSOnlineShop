@@ -18,7 +18,7 @@ type Props = {
 
 // ---------- Offline map of Iran ----------
 // The base map is drawn right in the browser as an SVG (no tile server, no internet), so the picker always works —
-// also in Iran when the public map servers answer 503 or are blocked. Online tile images are only added on top
+// also in Iran when the public map servers answer 403/503 or are blocked. Online tile images are only added on top
 // when the configured tile server works.
 
 const BOUNDS = { south: 24.5, north: 40.5, west: 43.5, east: 64.0 };
@@ -167,11 +167,15 @@ export default function MapPicker({ value, onChange, tileUrl, center, zoom, heig
       }).addTo(map);
       offline.bringToBack?.();
 
-      // Online tiles (street detail). If the tile server fails (e.g. 503), the layer is removed and the
-      // offline map stays; a partly loaded layer keeps the offline map visible where tiles are missing.
+      // Online tiles (street detail). If the tile server fails (e.g. 403 or 503), the layer is removed and
+      // the offline map stays; a partly loaded layer keeps the offline map visible where tiles are missing.
       if (tileUrl) {
         const tiles = L.tileLayer(tileUrl, {
           maxZoom: 19,
+          // The storefront sends "Referrer-Policy: same-origin" (next.config.ts), which removes the Referer
+          // from cross-origin tile requests. The public OSM tile server answers such requests with 403
+          // ("Referer is required" by its tile usage policy), so every tile must send the page origin.
+          referrerPolicy: 'origin',
           attribution:
             '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
         });

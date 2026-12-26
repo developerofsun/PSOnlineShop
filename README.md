@@ -186,6 +186,13 @@ small shop, not for heavy traffic). It is the only remote origin the storefront 
 Content-Security-Policy). To run fully local, host your own tile server, set its URL in the admin settings and set
 `MAP_TILE_ORIGIN` to its origin (see `storefront/.env.example`). The map shows OSM attribution as its license requires.
 
+**403 errors in Iran:** the storefront sends `Referrer-Policy: same-origin`, so the browser drops the `Referer` from
+tile requests, and the OSM tile server refuses requests without a Referer (403). The map picker sets
+`referrerPolicy: 'origin'` on its tile layer, so every tile carries the site origin and OSM accepts it. If a foreign
+tile server is still blocked by the network, put an Iranian tile server URL in the admin settings (for example
+Parsimap or Neshan with your key) and add its origin to `MAP_TILE_ORIGIN`; the built-in offline map of Iran keeps
+working when no tiles load.
+
 ## Payment gateways
 
 The active gateway and its credentials are set in **Admin → Settings → Payments** («درگاه پرداخت») and

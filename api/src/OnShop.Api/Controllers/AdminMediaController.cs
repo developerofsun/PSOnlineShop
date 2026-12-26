@@ -50,18 +50,33 @@ public class AdminMediaController(AppDbContext db, UploadsOptions uploads) : Con
         if (file is null || file.Length == 0) return BadRequest(new { error = "فایلی ارسال نشد." });
         if (file.Length > MaxBytes) return BadRequest(new { error = "حجم فایل بیشتر از ۱۰ مگابایت است." });
 
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedTypes.TryGetValue(ext, out var contentType))
-            return BadRequest(new { error = "فقط تصاویر JPG, PNG, WEBP و GIF مجاز هستند." });
-
-        // Verify the file signature so a renamed .exe/.html cannot be uploaded as an image.
+        // Detect the real format from the file content (PNG, JPEG, GIF, WebP). The extension in the file name
+        // is not trusted: a real PNG must be accepted even with a missing or wrong extension, and a renamed
+        // .exe/.html that only pretends to be an image must still be refused.
         var header = new byte[12];
         await using (var s = file.OpenReadStream())
         {
-            var read = await s.ReadAsync(header.AsMemory(0, header.Length), ct);
-            if (read < 12 || !HasImageSignature(header, ext))
-                return BadRequest(new { error = "محتوای فایل با فرمت تصویر مطابقت ندارد." });
+            var read = 0;
+            while (read < header.Length)
+            {
+                var n = await s.ReadAsync(header.AsMemory(read, header.Length - read), ct);
+                if (n == 0) break; // end of a very small file
+                read += n;
+            }
         }
+
+        var ext = SniffImageExtension(header);
+        if (ext is null)
+        {
+            var named = Path.GetExtension(file.FileName).ToLowerInvariant();
+            return BadRequest(new
+            {
+                error = AllowedTypes.ContainsKey(named)
+                    ? "محتوای فایل با فرمت تصویر مطابقت ندارد."
+                    : "فقط تصاویر JPG, PNG, WEBP و GIF مجاز هستند."
+            });
+        }
+        var contentType = AllowedTypes[ext];
 
         Directory.CreateDirectory(uploads.PhysicalPath);
 
@@ -121,13 +136,14 @@ public class AdminMediaController(AppDbContext db, UploadsOptions uploads) : Con
         return NoContent();
     }
 
-    private static bool HasImageSignature(byte[] h, string ext) => ext switch
+    /// <summary>Returns the extension of a supported image format from its first bytes, or null.</summary>
+    private static string? SniffImageExtension(byte[] h)
     {
-        ".jpg" or ".jpeg" => h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF,
-        ".png" => h[0] == 0x89 && h[1] == 0x50 && h[2] == 0x4E && h[3] == 0x47,
-        ".gif" => h[0] == 0x47 && h[1] == 0x49 && h[2] == 0x46,
-        ".webp" => h[0] == 0x52 && h[1] == 0x49 && h[2] == 0x46 && h[3] == 0x46
-                   && h[8] == 0x57 && h[9] == 0x45 && h[10] == 0x42 && h[11] == 0x50,
-        _ => false
-    };
+        if (h.Length >= 4 && h[0] == 0x89 && h[1] == 0x50 && h[2] == 0x4E && h[3] == 0x47) return ".png";
+        if (h.Length >= 3 && h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF) return ".jpg";
+        if (h.Length >= 3 && h[0] == 0x47 && h[1] == 0x49 && h[2] == 0x46) return ".gif";
+        if (h.Length >= 12 && h[0] == 0x52 && h[1] == 0x49 && h[2] == 0x46 && h[3] == 0x46
+            && h[8] == 0x57 && h[9] == 0x45 && h[10] == 0x42 && h[11] == 0x50) return ".webp";
+        return null;
+    }
 }
