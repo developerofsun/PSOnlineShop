@@ -17,6 +17,10 @@ export default function DeliveryBar({
   text,
   note,
   showLanguage = true,
+  bgColor = null,
+  textColor = null,
+  bgImage = null,
+  height = 0,
 }: {
   /** Fixed text from Content → Texts (the first line is the fallback for the right-hand note). */
   supportText?: string | null;
@@ -25,6 +29,11 @@ export default function DeliveryBar({
   /** Custom right-hand note from Settings → Header; empty falls back to the support text. */
   note?: string | null;
   showLanguage?: boolean;
+  /** Strip colours, banner image and height from Settings → Header; null/0 keeps the header colour and auto height. */
+  bgColor?: string | null;
+  textColor?: string | null;
+  bgImage?: string | null;
+  height?: number;
 }) {
   const t = useTranslations('common');
   const map = useMapSettings();
@@ -38,8 +47,24 @@ export default function DeliveryBar({
   const aside = note?.trim() || supportText?.split('\n')[0] || '';
 
   return (
-    <div className="site-header-strip text-xs">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5">
+    <div
+      className="site-header-strip flex items-center text-xs"
+      data-custom={textColor ? 'true' : undefined}
+      style={{
+        ...(bgColor ? { backgroundColor: bgColor } : null),
+        ...(textColor ? { color: textColor } : null),
+        ...(bgImage
+          ? {
+              backgroundImage: `url(${JSON.stringify(bgImage)})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+            }
+          : null),
+        ...(height > 0 ? { minHeight: height } : null),
+      }}
+    >
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-1.5">
         {map.enabled ? (
           <button type="button" onClick={() => setLocationOpen(true)} className="flex min-w-0 items-center gap-1.5 hover:text-brand-700">
             <PinIcon className="h-4 w-4 shrink-0 text-brand-600" />

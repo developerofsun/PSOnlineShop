@@ -135,7 +135,22 @@ export type BlockDto = BlockBase &
           timerSub?: string | null;
         };
       }
-    | { type: 'categories'; data: { title: string | null; items: CategoryItem[] } }
+    | {
+        type: 'categories';
+        data: {
+          title: string | null;
+          items: CategoryItem[];
+          /** Square sizes and spacing chosen in the admin; missing = built-in defaults. */
+          tileWidth?: number | null;
+          tileWidthMobile?: number | null;
+          /** 0 = the picture fills the card. */
+          imageSize?: number | null;
+          imageSizeMobile?: number | null;
+          cardPadding?: number | null;
+          gap?: number | null;
+          radius?: number | null;
+        };
+      }
   );
 
 export type PublicPage = {

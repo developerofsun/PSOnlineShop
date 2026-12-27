@@ -250,8 +250,37 @@ export default function PageEditPage() {
         return select('bannerId', (banners ?? []).map((x) => ({ value: x.id, label: x.name })), 'بنر را انتخاب کنید');
       case 'text':
         return select('textId', (texts ?? []).map((x) => ({ value: x.id, label: `${x.name} (${x.key})` })), 'متن را انتخاب کنید');
-      case 'categories':
-        return titles;
+      case 'categories': {
+        const size = (key: string, label: string, min: number, max: number, hint: string) => (
+          <Col xs={12} md={6} key={key}>
+            <div style={{ fontSize: 12, color: '#666', marginBottom: 2 }}>{label}</div>
+            <InputNumber
+              min={min}
+              max={max}
+              style={{ width: '100%' }}
+              addonAfter="px"
+              placeholder={hint}
+              value={(cfg[key] as number | undefined) ?? undefined}
+              onChange={(v) => patchConfig(i, { [key]: v ?? null })}
+            />
+          </Col>
+        );
+        return (
+          <Space direction="vertical" style={{ width: '100%' }}>
+            {titles}
+            <div style={{ fontSize: 12, color: '#999' }}>اندازه‌ی مربع‌ها، فاصله‌ی دسته‌بندی‌ها و گردی گوشه‌ها (خالی = پیش‌فرض)</div>
+            <Row gutter={[8, 8]}>
+              {size('tileWidth', 'عرض کارت (کامپیوتر)', 48, 240, '۱۰۴')}
+              {size('tileWidthMobile', 'عرض کارت (موبایل)', 48, 200, '۸۸')}
+              {size('imageSize', 'اندازه تصویر (کامپیوتر)', 0, 240, '۰ = تمام کارت')}
+              {size('imageSizeMobile', 'اندازه تصویر (موبایل)', 0, 200, '۰ = تمام کارت')}
+              {size('cardPadding', 'فاصله داخلی کارت', 0, 32, '۸')}
+              {size('radius', 'گردی گوشه‌ها', 0, 64, '۱۲')}
+              {size('gap', 'فاصله بین دسته‌ها', 0, 40, '۸')}
+            </Row>
+          </Space>
+        );
+      }
       case 'products':
         return (
           <Space direction="vertical" style={{ width: '100%' }}>

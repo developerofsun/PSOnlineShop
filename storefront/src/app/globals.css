@@ -11,6 +11,8 @@
     background-color: var(--site-bg, #fefdfb);
     color: var(--site-fg, #2f2d28);
     font-family: 'Estedad Variable', 'Vazirmatn Variable', Tahoma, system-ui, sans-serif;
+    /* The full-width desktop slider uses 100vw, which includes the scrollbar; clip the overflow instead. */
+    overflow-x: clip;
   }
   :focus-visible {
     outline: 2px solid theme('colors.brand.600');
@@ -359,4 +361,43 @@
 }
 .footer-html > * {
   max-width: 100%;
+}
+
+/* Category tiles (BlockRenderer.tsx): square pictures that fill the card. Sizes come from the block settings in
+   the admin (Pages → categories block); each var falls back to the original look. */
+.cat-section .cat-item {
+  width: var(--cat-w-m, 88px);
+}
+@media (min-width: 640px) {
+  .cat-section .cat-item {
+    width: var(--cat-w, 104px);
+  }
+}
+.cat-section .cat-tile {
+  padding: var(--cat-pad, 0.5rem);
+  border-radius: var(--cat-radius, 0.75rem);
+}
+.cat-section .cat-square {
+  width: var(--cat-img-m, 100%);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  border-radius: var(--cat-radius, 0.75rem);
+}
+@media (min-width: 640px) {
+  .cat-section .cat-square {
+    width: var(--cat-img, 100%);
+  }
+}
+
+/* Slider full width on desktop (HeroSlider.tsx); phones keep the peeking card. */
+@media (min-width: 768px) {
+  .hero-full {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
+}
+
+/* Top strip with a custom text colour (DeliveryBar.tsx): every label follows the colour picked in the admin. */
+.site-header .site-header-strip[data-custom='true'] * {
+  color: inherit;
 }

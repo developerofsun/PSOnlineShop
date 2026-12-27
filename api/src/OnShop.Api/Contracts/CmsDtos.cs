@@ -73,7 +73,10 @@ public record TextData(string? Text);
 public record ProductsData(
     string? Title, string? CategorySlug, List<ProductListItem> Items, string? DealDailyAt = null,
     string? TimerBackground = null, string? TimerForeground = null, string? TimerTitle = null, string? TimerSub = null);
-public record CategoriesData(string? Title, List<CategoryItem> Items);
+public record CategoriesData(
+    string? Title, List<CategoryItem> Items,
+    int? TileWidth = null, int? TileWidthMobile = null, int? ImageSize = null, int? ImageSizeMobile = null,
+    int? CardPadding = null, int? Gap = null, int? Radius = null);
 public record BlockDto(
     int Id, string Type, string Device, object? Data, string? Background = null,
     string? BackgroundImage = null, string? Foreground = null);

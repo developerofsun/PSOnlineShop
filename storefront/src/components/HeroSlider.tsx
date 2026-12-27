@@ -154,7 +154,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
 
   return (
     <section
-      className="relative"
+      className="hero-full relative"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -166,7 +166,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-[5%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-[5%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:gap-0 md:px-0"
       >
         {track.map((s, i) => {
           // Every appearance option is optional: a slide saved before these existed shows everything.
@@ -192,11 +192,11 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
               ref={(el) => {
                 slideEls.current[i] = el;
               }}
-              className="w-[90%] shrink-0 snap-center"
+              className="w-[90%] shrink-0 snap-center md:w-full"
             >
               <SmartLink
                 href={s.linkUrl}
-                className={`relative block aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,.10)] md:aspect-[16/6] ${
+                className={`relative block aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,.10)] md:aspect-[16/6] md:rounded-none md:shadow-none ${
                   showFlat ? FLAT[i % FLAT.length] : 'bg-slate-200'
                 }`}
               >

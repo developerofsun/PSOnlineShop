@@ -57,6 +57,8 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
             return BadRequest(new { error = "فقط تصاویر آپلودشده‌ی محلی برای لوگو مجاز هستند." });
         if (values.TryGetValue("site.favicon_url", out var favicon) && !Common.Text.IsLocalImage(favicon))
             return BadRequest(new { error = "فقط تصاویر آپلودشده‌ی محلی برای فاوآیکون مجاز هستند." });
+        if (values.TryGetValue("site.strip_bg_image", out var stripImage) && !Common.Text.IsLocalImage(stripImage))
+            return BadRequest(new { error = "فقط تصاویر آپلودشده‌ی محلی برای نوار بالای هدر مجاز هستند." });
 
         // Header sizes/colours (admin → Settings → Header). Ranges match the storefront's parser.
         foreach (var (key, min, max, label) in new[]
@@ -68,13 +70,14 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
                      ("site.header_search_width", 0, 900, "عرض کادر جستجو"),
                      ("site.header_icon_size", 16, 36, "اندازه آیکون‌ها"),
                      ("site.header_cart_height", 32, 64, "ارتفاع دکمه سبد خرید"),
+                     ("site.strip_height", 0, 120, "ارتفاع نوار بالای هدر"),
                  })
         {
             if (!values.TryGetValue(key, out var v) || string.IsNullOrWhiteSpace(v)) continue;
             if (!int.TryParse(v, out var n) || n < min || n > max)
                 return BadRequest(new { error = $"{label} باید عددی بین {min} تا {max} باشد." });
         }
-        foreach (var key in new[] { "site.header_bg_color", "site.header_text_color", "site.header_accent_color" })
+        foreach (var key in new[] { "site.header_bg_color", "site.header_text_color", "site.header_accent_color", "site.strip_bg_color", "site.strip_text_color" })
         {
             if (!values.TryGetValue(key, out var c) || string.IsNullOrWhiteSpace(c)) continue;
             if (!ColorRx().IsMatch(c)) return BadRequest(new { error = "رنگ‌های هدر باید به شکل #RRGGBB باشند." });

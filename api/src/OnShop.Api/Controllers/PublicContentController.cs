@@ -275,7 +275,17 @@ public class PublicContentController(AppDbContext db, CatalogService catalog) : 
             case BlockTypes.Categories:
             {
                 var items = await catalog.CategoriesAsync(lang, topLevelOnly: true);
-                return items.Count == 0 ? null : new CategoriesData(Title(cfg, lang), items);
+                if (items.Count == 0) return null;
+                // Square size and spacing chosen in the admin (Pages → categories block); missing = storefront defaults.
+                int? In(string name, int min, int max)
+                {
+                    var n = Int(cfg, name);
+                    return n is int v ? Math.Clamp(v, min, max) : null;
+                }
+                return new CategoriesData(Title(cfg, lang), items,
+                    In("tileWidth", 48, 240), In("tileWidthMobile", 48, 200),
+                    In("imageSize", 0, 240), In("imageSizeMobile", 0, 200),
+                    In("cardPadding", 0, 32), In("gap", 0, 40), In("radius", 0, 64));
             }
             case BlockTypes.Products:
             {

@@ -53,6 +53,10 @@ type Values = {
   'site.strip_note.fa': string;
   'site.strip_note.en': string;
   'site.strip_lang_visible': boolean;
+  'site.strip_bg_color': string;
+  'site.strip_text_color': string;
+  'site.strip_bg_image': string;
+  'site.strip_height': number;
   'site.test_mode_enabled': boolean;
   'site.test_mode_ribbon.fa': string;
   'site.test_mode_ribbon.en': string;
@@ -146,6 +150,9 @@ export default function SettingsPage() {
   const pvLogoW = Form.useWatch('site.header_logo_width', form) as number | undefined;
   const pvNameSize = Form.useWatch('site.header_name_size', form) as number | undefined;
   const pvShowName = Form.useWatch('site.header_show_name', form) as boolean | undefined;
+  const pvStripBg = Form.useWatch('site.strip_bg_color', form) as string | undefined;
+  const pvStripText = Form.useWatch('site.strip_text_color', form) as string | undefined;
+  const pvStripImg = Form.useWatch('site.strip_bg_image', form) as string | undefined;
   // Computed by the API: false while the chosen gateway still misses credentials (checkout is paused then).
   const gatewayReady = pay?.['payment.ready'] !== 'false';
 
@@ -195,6 +202,10 @@ export default function SettingsPage() {
       'site.strip_note.fa': data['site.strip_note.fa'] ?? '',
       'site.strip_note.en': data['site.strip_note.en'] ?? '',
       'site.strip_lang_visible': data['site.strip_lang_visible'] !== 'false',
+      'site.strip_bg_color': data['site.strip_bg_color'] ?? '',
+      'site.strip_text_color': data['site.strip_text_color'] ?? '',
+      'site.strip_bg_image': data['site.strip_bg_image'] ?? '',
+      'site.strip_height': Number(data['site.strip_height'] ?? 0),
       'site.test_mode_enabled': data['site.test_mode_enabled'] === 'true',
       'site.test_mode_ribbon.fa': data['site.test_mode_ribbon.fa'] ?? '',
       'site.test_mode_ribbon.en': data['site.test_mode_ribbon.en'] ?? '',
@@ -369,7 +380,18 @@ export default function SettingsPage() {
             className="hdr-preview"
             style={{ background: pvBg || HEADER_PRESETS.brand.bg, color: pvText || HEADER_PRESETS.brand.text }}
           >
-            <div className="hdr-preview-strip">پیش‌نمایش هدر — ارسال به سراسر کشور</div>
+            <div
+              className="hdr-preview-strip"
+              style={{
+                ...(pvStripBg ? { background: pvStripBg } : null),
+                ...(pvStripText ? { color: pvStripText } : null),
+                ...(pvStripImg
+                  ? { backgroundImage: `url(${JSON.stringify(pvStripImg)})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                  : null),
+              }}
+            >
+              پیش‌نمایش هدر — ارسال به سراسر کشور
+            </div>
             <div className="hdr-preview-bar">
               <div className="hdr-preview-brand">
                 {pvLogo ? <img src={pvLogo} alt="" style={{ height: pvLogoH ?? 40, maxWidth: pvLogoW ?? 200 }} /> : null}
@@ -545,6 +567,46 @@ export default function SettingsPage() {
             extra="با خاموش کردن آن، کل نوار (متن ارسال، پیام کنار آن و کلید زبان) از همه‌ی صفحات حذف می‌شود."
           >
             <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
+          </Form.Item>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+            <Form.Item
+              name="site.strip_bg_color"
+              label="رنگ پس‌زمینه نوار بالا"
+              extra={
+                <>
+                  خالی = رنگ خودکار هدر{' '}
+                  <Button size="small" onClick={() => form.setFieldsValue({ 'site.strip_bg_color': '' })}>
+                    خودکار
+                  </Button>
+                </>
+              }
+            >
+              <ColorField />
+            </Form.Item>
+            <Form.Item
+              name="site.strip_text_color"
+              label="رنگ متن نوار بالا"
+              extra={
+                <>
+                  خالی = رنگ متن هدر{' '}
+                  <Button size="small" onClick={() => form.setFieldsValue({ 'site.strip_text_color': '' })}>
+                    خودکار
+                  </Button>
+                </>
+              }
+            >
+              <ColorField />
+            </Form.Item>
+            <Form.Item name="site.strip_height" label="ارتفاع نوار بالا" extra="۰ = خودکار (حدود ۲۸ پیکسل)">
+              <InputNumber min={0} max={120} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+          </div>
+          <Form.Item
+            name="site.strip_bg_image"
+            label="تصویر یا بنر پس‌زمینه نوار بالا"
+            extra="تصویر به‌صورت تمام‌عرض روی نوار کشیده می‌شود. اگر بنر دارید، ارتفاع نوار را بیشتر کنید. خالی = بدون تصویر."
+          >
+            <ImageUpload />
           </Form.Item>
           <Form.Item
             name="site.strip_text.fa"

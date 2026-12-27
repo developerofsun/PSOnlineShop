@@ -11,19 +11,35 @@ function CategoryTile({ c }: { c: CategoryItem }) {
   return (
     <Link
       href={`/products?categories=${encodeURIComponent(c.slug ?? '')}`}
-      className="group flex h-full flex-col items-center gap-2 rounded-xl p-2 text-center transition-colors hover:bg-white/70"
+      className="cat-tile group flex h-full flex-col items-center gap-2 text-center transition-colors hover:bg-white/70"
     >
       {c.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={c.imageUrl} alt="" loading="lazy" className="h-16 w-16 rounded-xl bg-white object-cover sm:h-20 sm:w-20" />
+        // The square fills the card width; its size, padding and radius come from globals.css / the block settings.
+        <span className="cat-square block overflow-hidden bg-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={c.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+        </span>
       ) : (
-        <span className="grid h-16 w-16 place-items-center rounded-xl bg-white font-display text-3xl text-brand-600 sm:h-20 sm:w-20" aria-hidden>
+        <span className="cat-square grid place-items-center bg-white font-display text-3xl text-brand-600" aria-hidden>
           {(c.name ?? '?').trim().charAt(0)}
         </span>
       )}
       <span className="text-[13px] leading-5 group-hover:text-brand-700">{c.name}</span>
     </Link>
   );
+}
+
+/** CSS variables for the square size, padding and radius picked for a category block in the admin. */
+function categoryVars(d: Extract<BlockDto, { type: 'categories' }>['data']): React.CSSProperties {
+  const style: Record<string, string> = {};
+  if (d.tileWidth != null) style['--cat-w'] = `${d.tileWidth}px`;
+  if (d.tileWidthMobile != null) style['--cat-w-m'] = `${d.tileWidthMobile}px`;
+  // 0 means the picture fills the card.
+  if (d.imageSize != null) style['--cat-img'] = d.imageSize === 0 ? '100%' : `${d.imageSize}px`;
+  if (d.imageSizeMobile != null) style['--cat-img-m'] = d.imageSizeMobile === 0 ? '100%' : `${d.imageSizeMobile}px`;
+  if (d.cardPadding != null) style['--cat-pad'] = `${d.cardPadding}px`;
+  if (d.radius != null) style['--cat-radius'] = `${d.radius}px`;
+  return style as React.CSSProperties;
 }
 
 /** Blocks limited to one kind of screen are hidden with CSS, so the page stays a server component. */
@@ -97,17 +113,18 @@ export default function BlockRenderer({
             ) : null;
             break;
 
-          case 'categories':
+          case 'categories': {
+            const gapStyle = b.data.gap != null ? { gap: `${b.data.gap}px` } : undefined;
             node = (
-              <section>
+              <section className="cat-section" style={categoryVars(b.data)}>
                 {b.data.title && (
                   <div className="section-title mb-3">
                     <h2>{b.data.title}</h2>
                   </div>
                 )}
-                <CategoryCarousel>
+                <CategoryCarousel listStyle={gapStyle}>
                   {b.data.items.map((c) => (
-                    <li key={c.id} className="w-[88px] shrink-0 snap-start sm:w-[104px]">
+                    <li key={c.id} className="cat-item shrink-0 snap-start">
                       <CategoryTile c={c} />
                     </li>
                   ))}
@@ -115,6 +132,7 @@ export default function BlockRenderer({
               </section>
             );
             break;
+          }
 
           case 'products':
             node = (

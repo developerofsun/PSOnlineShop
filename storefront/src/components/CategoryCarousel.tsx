@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronIcon } from './icons';
 
@@ -8,7 +8,7 @@ import { ChevronIcon } from './icons';
  * Horizontal, swipeable row of category tiles. Phones scroll by touch; on larger screens round arrows appear at the
  * edges when there is more to see. Works in RTL and LTR (scroll offsets are measured as absolute values).
  */
-export default function CategoryCarousel({ children }: { children: ReactNode }) {
+export default function CategoryCarousel({ children, listStyle }: { children: ReactNode; listStyle?: CSSProperties }) {
   const t = useTranslations('common');
   const list = useRef<HTMLUListElement>(null);
   const [canPrev, setCanPrev] = useState(false);
@@ -48,6 +48,7 @@ export default function CategoryCarousel({ children }: { children: ReactNode }) 
       <ul
         ref={list}
         onScroll={measure}
+        style={listStyle}
         className="-mx-1 flex snap-x snap-proximity gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}

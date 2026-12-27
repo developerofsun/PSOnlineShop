@@ -33,6 +33,12 @@ export default async function Header({
   const stripText = settings?.[`site.strip_text.${locale}`];
   const stripNote = settings?.[`site.strip_note.${locale}`];
   const stripLanguage = settings?.['site.strip_lang_visible'] !== 'false';
+  // Top strip look (Settings → Header): colours, bar image and height; empty keeps the header colour.
+  const stripBg = settings?.['site.strip_bg_color']?.trim() || null;
+  const stripTextColor = settings?.['site.strip_text_color']?.trim() || null;
+  const stripImage = settings?.['site.strip_bg_image']?.trim() || null;
+  const stripHeightRaw = Number(settings?.['site.strip_height'] ?? 0);
+  const stripHeight = Number.isFinite(stripHeightRaw) && stripHeightRaw > 0 ? Math.min(120, Math.max(24, stripHeightRaw)) : 0;
 
   // Content switches and texts from the admin (Settings → Header). Everything is on unless turned off.
   const showName = settings?.['site.header_show_name'] !== 'false';
@@ -45,7 +51,16 @@ export default async function Header({
     // Sizes and colours come from the admin (Settings → Header); the CSS variables are read in globals.css.
     <div className="site-header" style={headerVars(style)}>
       {stripEnabled && (
-        <DeliveryBar supportText={supportText} text={stripText} note={stripNote} showLanguage={stripLanguage} />
+        <DeliveryBar
+          supportText={supportText}
+          text={stripText}
+          note={stripNote}
+          showLanguage={stripLanguage}
+          bgColor={stripBg}
+          textColor={stripTextColor}
+          bgImage={stripImage}
+          height={stripHeight}
+        />
       )}
       {/* Only the main bar sticks to the top while scrolling (optional on desktop, Settings → Header).
           On phones the whole header stays on screen, so the cart button at the top is always in reach
