@@ -196,7 +196,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
             >
               <SmartLink
                 href={s.linkUrl}
-                className={`relative block aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,.10)] md:aspect-[16/6] md:rounded-none md:shadow-none ${
+                className={`relative block aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,.10)] md:aspect-auto md:h-[clamp(220px,24vw,400px)] md:rounded-none md:shadow-none ${
                   showFlat ? FLAT[i % FLAT.length] : 'bg-slate-200'
                 }`}
               >
