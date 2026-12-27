@@ -57,6 +57,14 @@ type Values = {
   'site.strip_text_color': string;
   'site.strip_bg_image': string;
   'site.strip_height': number;
+  'site.slider_height': number;
+  'site.slider_height_mobile': number;
+  'site.slider_max_width': number;
+  'site.slider_side_gap': number;
+  'site.slider_radius': number | null;
+  'site.slider_margin_top': number;
+  'site.slider_margin_bottom': number;
+  'site.slider_content_padding': number | null;
   'site.test_mode_enabled': boolean;
   'site.test_mode_ribbon.fa': string;
   'site.test_mode_ribbon.en': string;
@@ -206,6 +214,14 @@ export default function SettingsPage() {
       'site.strip_text_color': data['site.strip_text_color'] ?? '',
       'site.strip_bg_image': data['site.strip_bg_image'] ?? '',
       'site.strip_height': Number(data['site.strip_height'] ?? 0),
+      'site.slider_height': Number(data['site.slider_height'] ?? 0),
+      'site.slider_height_mobile': Number(data['site.slider_height_mobile'] ?? 0),
+      'site.slider_max_width': Number(data['site.slider_max_width'] ?? 0),
+      'site.slider_side_gap': Number(data['site.slider_side_gap'] ?? 0),
+      'site.slider_radius': data['site.slider_radius'] ? Number(data['site.slider_radius']) : null,
+      'site.slider_margin_top': Number(data['site.slider_margin_top'] ?? 0),
+      'site.slider_margin_bottom': Number(data['site.slider_margin_bottom'] ?? 0),
+      'site.slider_content_padding': data['site.slider_content_padding'] ? Number(data['site.slider_content_padding']) : null,
       'site.test_mode_enabled': data['site.test_mode_enabled'] === 'true',
       'site.test_mode_ribbon.fa': data['site.test_mode_ribbon.fa'] ?? '',
       'site.test_mode_ribbon.en': data['site.test_mode_ribbon.en'] ?? '',
@@ -640,6 +656,41 @@ export default function SettingsPage() {
           >
             <Switch checkedChildren="نمایش" unCheckedChildren="مخفی" />
           </Form.Item>
+        </Card>
+
+        <Card title="اسلایدر (اندازه و فاصله‌ها)" style={{ marginBottom: 16 }}>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="اندازه و فاصله‌های اسلایدر صفحه‌ی اصلی را همین‌جا تعیین کنید. مقدار ۰ یا خالی یعنی حالت خودکار (ظاهر پیش‌فرض)."
+          />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+            <Form.Item name="site.slider_height" label="ارتفاع در کامپیوتر" extra="۰ = خودکار (تا ۴۰۰ پیکسل)">
+              <InputNumber min={0} max={900} step={10} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.slider_height_mobile" label="ارتفاع در موبایل" extra="۰ = خودکار (نسبت ۱۶:۹)">
+              <InputNumber min={0} max={600} step={10} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.slider_max_width" label="حداکثر عرض" extra="۰ = تمام عرض صفحه">
+              <InputNumber min={0} max={2400} step={20} precision={0} placeholder="تمام عرض" addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.slider_side_gap" label="فاصله از چپ و راست (کامپیوتر)" extra="۰ تا ۲۰۰ پیکسل">
+              <InputNumber min={0} max={200} step={4} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.slider_radius" label="گردی گوشه‌ها" extra="خالی = پیش‌فرض (موبایل گرد، کامپیوتر صاف)">
+              <InputNumber min={0} max={64} step={2} precision={0} placeholder="پیش‌فرض" addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.slider_content_padding" label="فاصله متن از لبه اسلاید" extra="خالی = پیش‌فرض (۱۶ تا ۳۲ پیکسل)">
+              <InputNumber min={0} max={100} step={4} precision={0} placeholder="پیش‌فرض" addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.slider_margin_top" label="فاصله از بالا" extra="۰ تا ۱۶۰ پیکسل">
+              <InputNumber min={0} max={160} step={4} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="site.slider_margin_bottom" label="فاصله از پایین" extra="۰ تا ۱۶۰ پیکسل">
+              <InputNumber min={0} max={160} step={4} precision={0} addonAfter="px" style={{ width: '100%' }} />
+            </Form.Item>
+          </div>
         </Card>
         </div>
 

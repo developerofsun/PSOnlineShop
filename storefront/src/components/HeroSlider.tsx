@@ -16,7 +16,16 @@ const FLAT = ['bg-brand-600', 'bg-accent-500', 'bg-brand-800'];
  * real slides. When a copy comes to the middle (autoplay or swipe), the row jumps without animation to the real
  * slide it copies. That jump is invisible because both cards look the same.
  */
-export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: SlideDto[]; intervalMs?: number }) {
+export default function HeroSlider({
+  slides,
+  intervalMs = 5500,
+  style,
+}: {
+  slides: SlideDto[];
+  intervalMs?: number;
+  /** Size and spacing CSS variables from Settings (sliderStyle.ts); absent keeps the defaults. */
+  style?: React.CSSProperties;
+}) {
   const [paused, setPaused] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const slideEls = useRef<(HTMLDivElement | null)[]>([]);
@@ -155,6 +164,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
   return (
     <section
       className="hero-full relative"
+      style={style}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -196,7 +206,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
             >
               <SmartLink
                 href={s.linkUrl}
-                className={`relative block aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,.10)] md:aspect-auto md:h-[clamp(220px,24vw,400px)] md:rounded-none md:shadow-none ${
+                className={`hero-slide relative block w-full overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,.10)] md:shadow-none ${
                   showFlat ? FLAT[i % FLAT.length] : 'bg-slate-200'
                 }`}
               >
@@ -220,7 +230,7 @@ export default function HeroSlider({ slides, intervalMs = 5500 }: { slides: Slid
                           (hasImage ? 'linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.28) 42%, rgba(0,0,0,0) 72%)' : undefined),
                       }}
                     />
-                    <div className={`relative z-10 flex h-full w-full flex-col justify-end p-4 sm:p-8 ${justify}`}>
+                    <div className={`hero-slide-body relative z-10 flex h-full w-full flex-col justify-end ${justify}`}>
                       <div
                         className="max-w-[85%] space-y-1.5 sm:max-w-lg sm:space-y-2.5"
                         style={{ color: st?.textColor ?? '#ffffff' }}

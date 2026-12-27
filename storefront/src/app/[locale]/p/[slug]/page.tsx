@@ -5,6 +5,7 @@ import BlockRenderer from '@/components/BlockRenderer';
 import { routing } from '@/i18n/routing';
 import { apiGet } from '@/lib/api';
 import { parseSectionColors } from '@/lib/sectionStyle';
+import { parseSliderStyle, sliderVars } from '@/lib/sliderStyle';
 import type { PublicPage } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -38,11 +39,12 @@ export default async function CmsPage({ params }: Props) {
   ]);
   if (!page) notFound();
   const section = parseSectionColors(settings);
+  const sliderStyle = sliderVars(parseSliderStyle(settings));
 
   return (
     <div className="space-y-6">
       <h1 className="font-display text-3xl text-brand-800">{page.title}</h1>
-      <BlockRenderer blocks={page.blocks} sectionBackground={section.sectionBg} sectionForeground={section.sectionFg} />
+      <BlockRenderer blocks={page.blocks} sectionBackground={section.sectionBg} sectionForeground={section.sectionFg} sliderStyle={sliderStyle} />
     </div>
   );
 }

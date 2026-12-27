@@ -4,6 +4,7 @@ import Recommendations from '@/components/Recommendations';
 import StoriesSection from '@/components/StoriesSection';
 import { apiGet } from '@/lib/api';
 import { parseSectionColors } from '@/lib/sectionStyle';
+import { parseSliderStyle, sliderVars } from '@/lib/sliderStyle';
 import type { BlockDto, CategoryItem, ProductsResult, PublicPage } from '@/lib/types';
 
 export const dynamic = 'force-dynamic'; // data is cached per-request via fetch revalidate, not at build time
@@ -19,6 +20,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // Site-wide section colours (Settings → section colours); empty settings keep the built-in look.
   const settings = await apiGet<Record<string, string | null>>('/api/settings/public', 30);
   const section = parseSectionColors(settings);
+  const sliderStyle = sliderVars(parseSliderStyle(settings));
 
   // 2) Otherwise build a sensible grocery home from the catalog itself.
   if (blocks.length === 0) {
@@ -38,7 +40,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <div className="space-y-8">
       {/* Stories on top, managed in the admin (Content → Stories) */}
       <StoriesSection locale={locale} />
-      <BlockRenderer blocks={blocks} sectionBackground={section.sectionBg} sectionForeground={section.sectionFg} />
+      <BlockRenderer blocks={blocks} sectionBackground={section.sectionBg} sectionForeground={section.sectionFg} sliderStyle={sliderStyle} />
       {/* Personalized rows: buy again / for you / popular */}
       <Recommendations />
     </div>

@@ -389,11 +389,36 @@
   }
 }
 
-/* Slider full width on desktop (HeroSlider.tsx); phones keep the peeking card. */
+/* Slider size and spacing (HeroSlider.tsx). The values come from the admin (Settings → Slider) as CSS variables
+   on .hero-full; each var has a fallback, so the original look stays when a setting is empty.
+   Phones keep the peeking card: 16:9 slide, rounded corners. Desktop: full width, height 220..400 px. */
+.hero-slide {
+  aspect-ratio: 16 / 9;
+  height: var(--hero-h-m, auto);
+  border-radius: var(--hero-radius-m, 1rem);
+}
+.hero-slide-body {
+  padding: var(--hero-pad, 1rem);
+}
+@media (min-width: 640px) {
+  .hero-slide-body {
+    padding: var(--hero-pad, 2rem);
+  }
+}
 @media (min-width: 768px) {
   .hero-full {
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
+    /* min() of the screen width and the optional maximum width; the negative margins centre it on the page. */
+    --hero-w: min(100vw, var(--hero-maxw, 100vw));
+    width: var(--hero-w);
+    margin-inline: calc(50% - var(--hero-w) / 2);
+    margin-top: var(--hero-mt, 0px);
+    margin-bottom: var(--hero-mb, 0px);
+    padding-inline: var(--hero-side, 0px);
+  }
+  .hero-slide {
+    aspect-ratio: auto;
+    height: var(--hero-h, clamp(220px, 24vw, 400px));
+    border-radius: var(--hero-radius, 0px);
   }
 }
 

@@ -89,6 +89,24 @@ public partial class SettingsController(AppDbContext db) : ControllerBase
             && !(int.TryParse(mins, out var m) && m is >= 0 and <= 1440))
             return BadRequest(new { error = "محدودیت روزانه باید عددی بین ۰ تا ۱۴۴۰ دقیقه باشد." });
 
+        // Slider size and spacing (admin → Settings → Slider). Ranges match the storefront's parser.
+        foreach (var (key, min, max, label) in new[]
+                 {
+                     ("site.slider_height", 0, 900, "ارتفاع اسلایدر در کامپیوتر"),
+                     ("site.slider_height_mobile", 0, 600, "ارتفاع اسلایدر در موبایل"),
+                     ("site.slider_max_width", 0, 2400, "حداکثر عرض اسلایدر"),
+                     ("site.slider_side_gap", 0, 200, "فاصله اسلایدر از چپ و راست"),
+                     ("site.slider_radius", 0, 64, "گردی گوشه اسلایدر"),
+                     ("site.slider_margin_top", 0, 160, "فاصله بالای اسلایدر"),
+                     ("site.slider_margin_bottom", 0, 160, "فاصله پایین اسلایدر"),
+                     ("site.slider_content_padding", 0, 100, "فاصله متن از لبه اسلاید"),
+                 })
+        {
+            if (!values.TryGetValue(key, out var sv) || string.IsNullOrWhiteSpace(sv)) continue;
+            if (!int.TryParse(sv, out var sn) || sn < min || sn > max)
+                return BadRequest(new { error = $"{label} باید عددی بین {min} تا {max} باشد." });
+        }
+
         // Page loader (admin → Settings → Loader): its colours and the scope it is shown in.
         foreach (var key in new[] { "site.loader_bg_color", "site.loader_text_color", "site.loader_accent_color" })
         {

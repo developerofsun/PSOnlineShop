@@ -74,11 +74,14 @@ export default function BlockRenderer({
   blocks,
   sectionBackground = null,
   sectionForeground = null,
+  sliderStyle,
 }: {
   blocks: BlockDto[];
   /** Global section colours from Settings; a block with its own background or text colour keeps it. */
   sectionBackground?: string | null;
   sectionForeground?: string | null;
+  /** Slider size and spacing CSS variables from Settings (sliderStyle.ts). */
+  sliderStyle?: React.CSSProperties;
 }) {
   const t = useTranslations('home');
 
@@ -89,7 +92,7 @@ export default function BlockRenderer({
 
         switch (b.type) {
           case 'slider':
-            node = <HeroSlider slides={b.data.slides} />;
+            node = <HeroSlider slides={b.data.slides} style={sliderStyle} />;
             break;
 
           case 'banner':
