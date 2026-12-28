@@ -1,4 +1,4 @@
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, ArrowUpOutlined, CaretDownOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Switch } from 'antd';
 import { useEffect, useRef, useState } from 'react';
@@ -24,6 +24,10 @@ const BLOCK_TYPES = [
   { value: 'categories', label: 'فهرست دسته‌بندی‌ها' },
 ];
 const typeLabel = (t: string) => BLOCK_TYPES.find((b) => b.value === t)?.label ?? t;
+
+/** A block in the editor: the saved shape plus a local key so open/closed state survives reordering. */
+type EditBlock = BlockForm & { _key: string };
+const newBlockKey = () => `b-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 /** Blocks that render a slider/banner/text item need one picked; without it the block is saved but shown nowhere. */
 const TARGET_KEY: Record<string, string> = { slider: 'sliderId', banner: 'bannerId', text: 'textId' };
@@ -73,7 +77,8 @@ export default function PageEditPage() {
   const qc = useQueryClient();
   const { message } = App.useApp();
   const [form] = Form.useForm<PageForm>();
-  const [blocks, setBlocks] = useState<BlockForm[]>([]);
+  const [blocks, setBlocks] = useState<EditBlock[]>([]);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [newType, setNewType] = useState<string>('slider');
   const [saving, setSaving] = useState(false);
 
@@ -99,7 +104,8 @@ export default function PageEditPage() {
     const tr: PageForm['tr'] = {};
     for (const t of page.translations) tr[t.lang] = { title: t.title, slug: t.slug ?? '', seoTitle: t.seoTitle ?? '', seoDescription: t.seoDescription ?? '' };
     form.setFieldsValue({ isPublished: page.isPublished, isHome: page.isHome, tr });
-    setBlocks(page.blocks);
+    setBlocks(page.blocks.map((b) => ({ ...b, _key: newBlockKey() })));
+    setOpen({});
   }, [page, form]);
 
   const patchBlock = (i: number, patch: Partial<BlockForm>) => setBlocks((bs) => bs.map((b, idx) => (idx === i ? { ...b, ...patch } : b)));
@@ -123,7 +129,7 @@ export default function PageEditPage() {
         translations: LANGS.map((l) => ({ lang: l.code, title: v.tr?.[l.code]?.title ?? '', slug: v.tr?.[l.code]?.slug || null, seoTitle: v.tr?.[l.code]?.seoTitle || null, seoDescription: v.tr?.[l.code]?.seoDescription || null })).filter(
           (t) => t.title.trim(),
         ),
-        blocks,
+        blocks: blocks.map((b) => ({ type: b.type, isActive: b.isActive, config: b.config ?? {} })),
       };
       if (isNew) {
         const created = await api.post<PageDetail>('/api/admin/pages', body);
@@ -214,6 +220,18 @@ export default function PageEditPage() {
   const textOf = (cfg: Record<string, unknown>, key: string, lang: string) => ((cfg[key] as L10n | undefined) ?? {})[lang] ?? '';
   const setText = (i: number, cfg: Record<string, unknown>, key: string, lang: string, value: string) =>
     patchConfig(i, { [key]: { ...((cfg[key] as L10n | undefined) ?? {}), [lang]: value } });
+
+  const toggleOpen = (key: string) => setOpen((o) => ({ ...o, [key]: !o[key] }));
+
+  /** One line shown next to the block title while it is closed: its heading or its picked item. */
+  const summaryOf = (b: BlockForm) => {
+    const title = titleOf(b.config, 'fa');
+    if (title) return title;
+    if (b.type === 'slider') return (sliders ?? []).find((s) => s.id === b.config.sliderId)?.name ?? '';
+    if (b.type === 'banner') return (banners ?? []).find((x) => x.id === b.config.bannerId)?.name ?? '';
+    if (b.type === 'text') return (texts ?? []).find((x) => x.id === b.config.textId)?.name ?? '';
+    return '';
+  };
 
   function renderConfig(b: BlockForm, i: number) {
     const cfg = b.config;
@@ -387,7 +405,9 @@ export default function PageEditPage() {
       categories: { title: {}, device: 'all' },
       products: { sort: 'newest', limit: 8, categoryId: null, title: {}, device: 'all', dealDailyAt: null },
     };
-    setBlocks((bs) => [...bs, { type: newType, isActive: true, config: defaults[newType] ?? {} }]);
+    const key = newBlockKey();
+    setBlocks((bs) => [...bs, { _key: key, type: newType, isActive: true, config: defaults[newType] ?? {} }]);
+    setOpen((o) => ({ ...o, [key]: true }));
   }
 
   return (
@@ -405,21 +425,65 @@ export default function PageEditPage() {
             <Card title="محتوای صفحه (بلوک‌ها)" style={{ marginBottom: 16 }}>
               {blocks.length === 0 && <Alert type="info" showIcon message="هنوز بلوکی اضافه نشده است. از پایین یک بلوک اضافه کنید." style={{ marginBottom: 12 }} />}
 
-              {blocks.map((b, i) => (
-                <Card
-                  key={i}
-                  size="small"
-                  style={{ marginBottom: 12, opacity: b.isActive ? 1 : 0.6 }}
-                  title={`${i + 1}. ${typeLabel(b.type)}`}
-                  extra={
-                    <Space>
-                      <Switch size="small" checked={b.isActive} onChange={(v) => patchBlock(i, { isActive: v })} checkedChildren="فعال" unCheckedChildren="مخفی" />
-                      <Button size="small" icon={<ArrowUpOutlined />} disabled={i === 0} onClick={() => move(i, -1)} />
-                      <Button size="small" icon={<ArrowDownOutlined />} disabled={i === blocks.length - 1} onClick={() => move(i, 1)} />
-                      <Button size="small" danger icon={<DeleteOutlined />} onClick={() => setBlocks((bs) => bs.filter((_, idx) => idx !== i))} />
-                    </Space>
-                  }
+              {blocks.map((b, i) => {
+                const isOpen = !!open[b._key];
+                const summary = summaryOf(b);
+                return (
+                <div
+                  key={b._key}
+                  style={{
+                    marginBottom: 12,
+                    borderRadius: 14,
+                    border: '1px solid #edf0f4',
+                    background: isOpen ? '#fff' : '#fbfcfd',
+                    boxShadow: isOpen ? '0 2px 12px rgba(15, 23, 42, 0.06)' : '0 1px 2px rgba(15, 23, 42, 0.03)',
+                    opacity: b.isActive ? 1 : 0.7,
+                    transition: 'background .2s ease, box-shadow .2s ease',
+                  }}
                 >
+                  <div
+                    onClick={() => toggleOpen(b._key)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '10px 12px',
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                      borderBottom: isOpen ? '1px solid #f2f4f7' : 'none',
+                    }}
+                  >
+                    <CaretDownOutlined
+                      style={{
+                        fontSize: 12,
+                        color: '#8c8c8c',
+                        transition: 'transform .2s ease',
+                        transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
+                      }}
+                    />
+                    <span style={{ fontWeight: 600, fontSize: 13 }}>{i + 1}. {typeLabel(b.type)}</span>
+                    {!b.isActive && (
+                      <span style={{ fontSize: 11, color: '#ad6800', background: '#fff7e6', border: '1px solid #ffe58f', borderRadius: 999, padding: '0 8px' }}>
+                        مخفی
+                      </span>
+                    )}
+                    {summary && (
+                      <span style={{ fontSize: 12, color: '#8c8c8c', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {summary}
+                      </span>
+                    )}
+                    <span style={{ flex: 1 }} />
+                    <span onClick={(e) => e.stopPropagation()}>
+                      <Space>
+                        <Switch size="small" checked={b.isActive} onChange={(v) => patchBlock(i, { isActive: v })} checkedChildren="فعال" unCheckedChildren="مخفی" />
+                        <Button size="small" icon={<ArrowUpOutlined />} disabled={i === 0} onClick={() => move(i, -1)} />
+                        <Button size="small" icon={<ArrowDownOutlined />} disabled={i === blocks.length - 1} onClick={() => move(i, 1)} />
+                        <Button size="small" danger icon={<DeleteOutlined />} onClick={() => setBlocks((bs) => bs.filter((_, idx) => idx !== i))} />
+                      </Space>
+                    </span>
+                  </div>
+                  {isOpen && (
+                    <div style={{ padding: 12 }}>
                   {renderConfig(b, i)}
                   {missingTarget(b) && (
                     <Alert
@@ -470,8 +534,11 @@ export default function PageEditPage() {
                       </Button>
                     )}
                   </div>
-                </Card>
-              ))}
+                    </div>
+                  )}
+                </div>
+                );
+              })}
 
               <Space.Compact style={{ width: '100%' }}>
                 <Select style={{ flex: 1 }} value={newType} options={BLOCK_TYPES} onChange={setNewType} />
